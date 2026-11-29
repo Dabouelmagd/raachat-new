@@ -340,9 +340,10 @@ describe("إضافات Capacitor في الواجهة", () => {
 /**
  * حزمة المتجر (AAB) ومستوى الـSDK.
  *
- * بلاي بترفض الرفع على مستويين: `targetSdk` أقلّ من ٣٦ (أندرويد ١٦، والمهلة
- * خلصت ٣١ أغسطس ٢٠٢٦)، وحزمة **غير موقَّعة** بمفتاح رفع. والاتنين غلطهما
- * **صامت عندنا**: جريدل بيبني وينجح في الحالتين، والرفض بيجي من بلاي بعد
+ * بلاي بترفض الرفع على تلات مستويات: `targetSdk` أقلّ من ٣٦ (أندرويد ١٦،
+ * والمهلة خلصت ٣١ أغسطس ٢٠٢٦)، و`minSdk` أقلّ من ٢٤ (شرط Play automatic
+ * protection)، وحزمة **غير موقَّعة** بمفتاح رفع. والتلاتة غلطهم **صامت
+ * عندنا**: جريدل بيبني وينجح في كل الحالات، والرفض بيجي من بلاي بعد
  * الرفع — فالحارس هنا هو الحاجة الوحيدة اللي بتقول قبل كده.
  */
 describe("حزمة جوجل بلاي", () => {
@@ -357,6 +358,29 @@ describe("حزمة جوجل بلاي", () => {
       expect(n, `${key} مش مقروء`).toBeGreaterThan(0);
       expect(n, `${key} = ${n} — بلاي بترفض الرفع تحت ٣٦`).toBeGreaterThanOrEqual(36);
     }
+  });
+
+  /**
+   * 🔴 و`minSdk` **تحت ٢٤ بترفض كمان** — ودي مستوى رفض تالت مستقل عن
+   * `targetSdk` تمامًا: **Play automatic protection** (مكافحة التلاعب،
+   * مفعَّلة على لستة `com.datalife.raachat`) بتتطلّب ٢٤ على الأقل، والرسالة
+   * من بلاي بالحرف: «Play automatic protection requires a minimum SDK
+   * version of 24 or higher. The uploaded App Bundle has a minimum SDK
+   * version of 23».
+   *
+   * و٢٣ كان **افتراضي قالب Capacitor 7** — يعني قيمة محدش قررها عندنا،
+   * وجريدل بيبني بيها وينجح، والرفض بيجي من بلاي **بعد** الرفع. نفس عائلة
+   * `targetSdk 36` و`IPHONEOS_DEPLOYMENT_TARGET` بالظبط: قيمة في ملف بناء
+   * مابيكشفها غير رفع حقيقي، ومفيش حارس نصّي كان هيشوفها.
+   */
+  it("minSdk ٢٤ على الأقل (شرط Play automatic protection)", () => {
+    const v = read("mobile/android/variables.gradle");
+    const n = Number(/minSdkVersion\s*=\s*(\d+)/.exec(v)?.[1]);
+    expect(n, "minSdkVersion مش مقروء").toBeGreaterThan(0);
+    expect(
+      n,
+      `minSdkVersion = ${n} — Play automatic protection بترفض أي حزمة تحت ٢٤`,
+    ).toBeGreaterThanOrEqual(24);
   });
 
   /**
