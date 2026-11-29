@@ -319,6 +319,30 @@ compose بتاعتنا** (بلا `ports:` — داخلية للـapi وحدها)
 نداء جوجل ماحصلش** مش على رمز الرد. ولما كل الحسابات القديمة يبقى سنّها محدَّد،
 الحارس ده مابيأثرش على حد.
 
+### ٢-٥) معرّف الإعلان (Advertising ID) — **الإجابة: لا** 🔴 (٢٩ نوفمبر ٢٠٢٦)
+
+**الموضع في اللوحة:** Policy and programs ← App content ← **Advertising ID** ← Manage.
+**السؤال:** «Does your app use advertising ID?» ← **No**.
+
+**والسند متحقَّق في الريبو، مش رأيًا:**
+
+| الفحص | النتيجة |
+|---|---|
+| `uses-permission` في `AndroidManifest.xml` | **ستة** أذونات (إنترنت · مايك · كاميرا · جهات اتصال · إعدادات صوت · إشعارات) — **مفيش `com.google.android.gms.permission.AD_ID`** |
+| SDK إعلانات أو تحليلات في جريدل | **مفيش** (`play-services-ads` · `firebase-analytics` · AdMob · AppsFlyer = صفر نتيجة) |
+| تبعيات `mobile/package.json` | core · app · ios · push-notifications · splash-screen · status-bar · contacts — **ولا واحدة بتقرا معرّف الإعلان** |
+| إعلاناتنا | **أول-طرف من سيرفرنا** و`/ads/catalog` مابياخدش أي بيانات مستخدم (مفيش استهداف) |
+
+**🔴 والخطأ اللي بلاي طلّعته في أول رفعة كان من الإقرار مش من المانيفست:**
+«Your advertising ID declaration says that your app uses advertising ID. A manifest
+file in one of your active artifacts doesn't include the … AD_ID permission.»
+**فالتصليح تغيير الإقرار لـ«لا» — مش إضافة الإذن.** إضافة الإذن معناها إننا بنعلن
+استخدامًا **مش حاصلًا**، وده إقرار غلط زي بالظبط درس الترجمة في القسم ٢-٤.
+
+**⚠️ وفخّ مستقبلي:** لو اتضاف **`firebase-analytics`** يومًا (مش `firebase-messaging`
+اللي الإشعارات بتستخدمه — ده مابيجيبش المعرّف)، الإذن بيتدمج **تلقائيًا** من مانيفست
+المكتبة والإقرار يبقى لازم يرجع «أيوه». فأي إضافة SDK تحليلات يتبعها مراجعة البند ده.
+
 ## ٣) آبل — الإجابات
 
 ### ٣-١) التصنيف العمري: **١٨+**

@@ -104,6 +104,48 @@ describe("بناء الـ APK", () => {
       expect(m, `صلاحية ناقصة: ${p}`).toContain(`android.permission.${p}`);
     }
   });
+
+  /**
+   * 🔴 والعكس حارس كمان: **إقرار «معرّف الإعلان = لا»** في بلاي
+   * (`store-declarations.md` القسم ٢-٥) صحيح طالما مفيش `AD_ID` في المانيفست
+   * ومفيش SDK إعلانات/تحليلات. وأول رفعة طلّعت الخطأ ده من بلاي:
+   * «declaration says that your app uses advertising ID … doesn't include the
+   * AD_ID permission» — والتصليح كان **تغيير الإقرار**، مش إضافة الإذن.
+   *
+   * والخطر اللي الحارس بيمنعه إن `firebase-analytics` (مش `firebase-messaging`)
+   * بيدمج الإذن **تلقائيًا** من مانيفست المكتبة — فالإقرار المنشور يبقى كاذبًا
+   * **في سكوت** ومفيش حاجة تقول كده غير رفعة جديدة. نفس عائلة درس الترجمة:
+   * إقرار متجر انحرف عن الكود خمسة أسابيع ومحدش خد باله.
+   */
+  it("مفيش معرّف إعلان — لا إذن AD_ID ولا SDK إعلانات/تحليلات", () => {
+    const m = read("mobile/android/app/src/main/AndroidManifest.xml");
+    expect(
+      m,
+      "إذن AD_ID اتضاف — يبقى إقرار «معرّف الإعلان = لا» في store-declarations.md القسم ٢-٥ بقى غلط",
+    ).not.toContain("permission.AD_ID");
+
+    const gradles = [
+      "mobile/android/app/build.gradle",
+      "mobile/android/build.gradle",
+      "mobile/android/app/capacitor.build.gradle",
+    ]
+      .map((f) => {
+        try {
+          return read(f);
+        } catch {
+          return "";
+        }
+      })
+      .join("\n")
+      // الحكم بعد شيل التعليقات — التعليق بيسمّي الممنوع بالضرورة
+      .replace(/^\s*\/\/.*$/gm, "");
+    for (const sdk of ["play-services-ads", "firebase-analytics", "appsflyer", "admob"]) {
+      expect(
+        gradles.toLowerCase(),
+        `${sdk} اتضاف — راجعي إقرار معرّف الإعلان في بلاي قبل أي رفعة`,
+      ).not.toContain(sdk);
+    }
+  });
 });
 
 /**
