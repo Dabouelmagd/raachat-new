@@ -49,6 +49,37 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # ── إشعارات FCM: ملف إعداد Firebase ─────────────────────────────────
+      # 🔴 الخطوة دي **قبل بناء الواجهة** عن قصد: هي اللي بتقرر `VITE_NATIVE_PUSH`،
+      # والواجهة بتتبني بعدها فتاخده. لو اتحرّكت تحت البناء، العلم مايوصلش
+      # ويرجع الكراش — والحارس في androidBuild.test.ts بيفحص الترتيب ده.
+      #
+      # من غير الملف ده الـplugin مابيتطبّقش (الشرط في app/build.gradle)،
+      # و`PushNotifications.register()` بترمي `Default FirebaseApp is not
+      # initialized` في الجانب الأصلي و**بتقتل التطبيق**. فالعلم بيمنع الواجهة
+      # من إنها تنادي `register()` أصلًا، والبناء بلا إشعارات يفضل حالة صالحة.
+      # حصل فعلًا في بناء 50 (١ ديسمبر ٢٠٢٦) على جهاز حقيقي.
+      #
+      # والملف في Secrets مش في الريبو: الريبو **عام**، والملف فيه معرّفات
+      # مشروع Firebase. (مش مفتاح إرسال — ده حساب الخدمة على السيرفر.)
+      - name: إعداد Firebase للإشعارات
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GS" ]; then
+            printf '%s' "$GS" > mobile/android/app/google-services.json
+            # فحص إيجابي: ملف JSON سليم وفيه اسم الحزمة بتاعنا — قيمة مبهدلة
+            # في Secret بتخلّي جريدل يفشل برسالة غامضة بعد دقايق بناء.
+            node -e "const j=require('./mobile/android/app/google-services.json');
+              const ids=(j.client||[]).map(c=>c.client_info.android_client_info.package_name);
+              if(!ids.includes('com.datalife.raachat')) { console.error('google-services.json مش لحزمة com.datalife.raachat: '+ids.join(',')); process.exit(1); }
+              console.log('FIREBASE-OK '+j.project_info.project_id);"
+            # العلم بيتصدّر **جوه فرع النجاح وحده** — ملف ناقص = إشعارات مقفولة.
+            echo "VITE_NATIVE_PUSH=1" >> "$GITHUB_ENV"
+          else
+            echo "⚠️ GOOGLE_SERVICES_JSON مش متضبط — الـAPK هيتبني **بلا إشعارات أصلية** (والتطبيق مش هينادي register فمفيش كراش)."
+          fi
+
       # الواجهة **بوضع الـ API** — لازم عنوان حقيقي، وإلا الـ APK يطلع
       # بناء الديمو اللي مابيعملش ولا نداء شبكة (نفس درس api-mode في CI).
       - name: بناء الواجهة
@@ -96,29 +127,13 @@ jobs:
           npm ci
           npx cap sync android
           test -f android/app/src/main/assets/public/index.html
-
-      # ── إشعارات FCM: ملف إعداد Firebase ─────────────────────────────────
-      # من غير الملف ده الـplugin مابيتطبّقش (الشرط في app/build.gradle)،
-      # والـAPK بيتبني وبيتثبّت **ومابيستلمش ولا إشعار** — ومفيش حاجة تقول كده.
-      # فالسطر التحذيري تحت مقصود: بناء بلا إشعارات حالة صالحة للتجربة، إنما
-      # لازم تبان في اللوج مش تعدّي في سكوت.
-      #
-      # والملف في Secrets مش في الريبو: الريبو **عام**، والملف فيه معرّفات
-      # مشروع Firebase. (مش مفتاح إرسال — ده حساب الخدمة على السيرفر.)
-      - name: إعداد Firebase للإشعارات
-        env:
-          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -n "$GS" ]; then
-            printf '%s' "$GS" > mobile/android/app/google-services.json
-            # فحص إيجابي: ملف JSON سليم وفيه اسم الحزمة بتاعنا — قيمة مبهدلة
-            # في Secret بتخلّي جريدل يفشل برسالة غامضة بعد دقايق بناء.
-            node -e "const j=require('./mobile/android/app/google-services.json');
-              const ids=(j.client||[]).map(c=>c.client_info.android_client_info.package_name);
-              if(!ids.includes('com.datalife.raachat')) { console.error('google-services.json مش لحزمة com.datalife.raachat: '+ids.join(',')); process.exit(1); }
-              console.log('FIREBASE-OK '+j.project_info.project_id);"
-          else
-            echo "⚠️ GOOGLE_SERVICES_JSON مش متضبط — الـAPK هيتبني **بلا إشعارات أصلية**."
+          # 🔴 فحص إن `cap sync` ماشالش إعداد Firebase. الملف بيتكتب **قبل**
+          # بناء الواجهة (عشان العلم يوصلها)، فبينه وبين جريدل فيه `cap sync`
+          # بيكتب في نفس المجلد. ولو شاله يومًا: جريدل مابيطبّقش الـplugin،
+          # والواجهة مبنية **والعلم جوّاها** فبتنادي `register()` — يعني
+          # **نفس الكراش بالظبط** بحزمة شكلها سليمة. فالفرضية تتفحص مش تفترض.
+          if [ "${VITE_NATIVE_PUSH:-}" = "1" ] && [ ! -f android/app/google-services.json ]; then
+            echo "❌ google-services.json اختفى بعد cap sync — الحزمة دي هتكرّش"; exit 1
           fi
 
       - name: بناء الـ APK

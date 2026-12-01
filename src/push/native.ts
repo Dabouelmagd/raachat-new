@@ -13,7 +13,24 @@ import { capPlugin, capacitor } from "../mobile/capPlugin";
  * والإضافة بتتاخد من `capPlugin` **وحده** — درس ١٩ أكتوبر: `Capacitor.Plugins.X`
  * بترجّع `undefined` دايمًا في الـAPK لأن وكيل الـJS مابيتخلقش إلا بـ
  * `registerPlugin`. أي قراءة مباشرة هنا = ميزة ميتة في سكوت على الجهاز.
+ *
+ * 🔴 **و`VITE_NATIVE_PUSH` شرط لازم — ومن غيره التطبيق بيكرّش على الجهاز.**
+ * إضافة `@capacitor/push-notifications` موجودة في كل بناء، إنما `register()`
+ * بتنادي `FirebaseMessaging.getInstance()` اللي بترمي `IllegalStateException:
+ * Default FirebaseApp is not initialized` لو الحزمة اتبنت بغير
+ * `google-services.json` (الشرط في `app/build.gradle`). والرمية دي بتحصل في
+ * الجانب **الأصلي** على `HandlerThread` بتاع Capacitor، فبتطلع كاستثناء غير
+ * ملتقَط و**بتقتل العملية** — و`try/catch` اللي تحت في JS عمره ما يوصل لها.
+ * حصل فعلًا في بناء 50 (١ ديسمبر ٢٠٢٦): التطبيق بيفتح، يطلب إذن الإشعارات،
+ * وأول ما المستخدم يوافق يكرّش — وبعدها بيكرّش عند كل فتحة لأن الإذن محفوظ.
+ *
+ * فالعلم ده بتحقنه الوظيفة **بس لما `google-services.json` يبقى موجود فعلًا**،
+ * والبناء المحلي (Xcode مثلًا) مابيحطّهوش — فالافتراضي إن الإشعارات الأصلية
+ * مقفولة، وهو الفشل الآمن.
  */
+
+/** اتحقن وقت البناء بعد التأكد إن إعداد Firebase موجود. */
+const NATIVE_PUSH_BUILD = import.meta.env.VITE_NATIVE_PUSH === "1";
 
 type PermissionState = "prompt" | "prompt-with-rationale" | "granted" | "denied";
 interface PushPlugin {
@@ -30,8 +47,12 @@ function platform(): "android" | "ios" | undefined {
   return p === "android" || p === "ios" ? p : undefined;
 }
 
-/** متاحة بس جوه التطبيق المثبَّت، ولمّا الواجهة شغّالة على سيرفر حقيقي. */
-export const nativePushSupported = () => API_ON && !!platform() && !!capPlugin<PushPlugin>("PushNotifications");
+/**
+ * متاحة بس جوه التطبيق المثبَّت، ولمّا الواجهة شغّالة على سيرفر حقيقي،
+ * و**البناء كان معاه إعداد Firebase** — من غير الشرط التالت دي كراش مش ميزة.
+ */
+export const nativePushSupported = () =>
+  API_ON && NATIVE_PUSH_BUILD && !!platform() && !!capPlugin<PushPlugin>("PushNotifications");
 
 let started = false;
 
@@ -39,8 +60,11 @@ let started = false;
  * بيطلب الإذن ويسجّل الجهاز. **آمن يتكرر** (`started`) لأن تسجيل مستمع مرتين
  * بيخلّي كل إشعار يتعالج مرتين.
  *
- * بيرجّع `false` لو الإذن اترفض أو مفيش جسر — ومابيرميش أبدًا: الإشعار ميزة
- * مساعدة، وأي رمية هنا بتكسر إقلاع التطبيق كله.
+ * بيرجّع `false` لو الإذن اترفض أو مفيش جسر.
+ *
+ * ⚠️ و`catch` اللي تحت بيمسك رميات **الـJS وحدها**. لو الإضافة الأصلية رمت في
+ * ثريدها، الاستثناء مابيعدّيش من الجسر أصلًا والعملية بتموت قبل ما الوعد
+ * يترفض — فالحماية الحقيقية هي `nativePushSupported()` اللي فوق، مش هو.
  */
 export async function startNativePush(onOpen?: (threadId: string) => void): Promise<boolean> {
   if (started || !nativePushSupported()) return false;

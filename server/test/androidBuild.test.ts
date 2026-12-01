@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
+import os from "node:os";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { firstPublicOrigin } from "../src/lib/senders.js";
@@ -672,5 +673,97 @@ describe("إشعارات الـAPK", () => {
     expect(code).toMatch(/startNativePush\(/);
     // والإضافة من المصدر الواحد — القراءة المباشرة بترجّع undefined في الـAPK
     expect(read("src/push/native.ts")).toMatch(/capPlugin<[^>]*>\("PushNotifications"\)/);
+  });
+
+  /**
+   * 🔴 **حارس الكراش.** `@capacitor/push-notifications` موجودة في كل بناء، لكن
+   * `register()` بتنادي `FirebaseMessaging.getInstance()` اللي بترمي
+   * `Default FirebaseApp is not initialized` لو الحزمة اتبنت بغير
+   * `google-services.json`. والرمية في الجانب **الأصلي** على HandlerThread
+   * بتاع Capacitor، فبتقتل العملية — و`try/catch` في JS عمره ما يوصل لها.
+   * حصل في بناء 50 (١ ديسمبر ٢٠٢٦): التطبيق بيكرّش أول ما المستخدم يوافق على
+   * الإشعارات، وبعدها عند كل فتحة لأن الإذن محفوظ.
+   *
+   * فالحماية الوحيدة إن الواجهة **ماتناديش `register()`** إلا لو البناء كان
+   * معاه الملف — وده اللي الاختبارين التاليين بيحرسوه.
+   */
+  it("الواجهة مابتناديش الإشعارات الأصلية إلا بعلم البناء", () => {
+    // الحكم بعد شيل التعليقات: التعليق فوق الدالة بيسمّي العلم بالضرورة، فحارس
+    // بيقرا الملف خامًا بيعدّي على كود شايل الشرط (نفس فخّ `Capacitor.Plugins`).
+    const code = read("src/push/native.ts")
+      .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const m = /nativePushSupported\s*=\s*\(\)\s*=>([^;]+);/.exec(code);
+    expect(m, "nativePushSupported مش موجودة").not.toBeNull();
+    expect(m![1], "الشرط مش مربوط بعلم البناء — ده بيرجّع الكراش")
+      .toMatch(/VITE_NATIVE_PUSH|NATIVE_PUSH_BUILD/);
+  });
+
+  /**
+   * والحكم على **سلوك** خطوة الوظيفة مش على شكل نصّها: بناخد جسم `run` من
+   * الـYAML ونشغّله بـ`sh` مرتين — مرة بملف سليم ومرة بـSecret فاضي — ونقرا
+   * `$GITHUB_ENV`. علم بيتصدّر برّه فرع النجاح = حزمة بتكرّش.
+   */
+  it("علم الإشعارات بيتصدّر بس لما ملف Firebase يكون موجود", () => {
+    const lines = wf().split("\n");
+    const i = lines.findIndex((l) => l.includes("- name: إعداد Firebase"));
+    expect(i, "خطوة Firebase مش موجودة").toBeGreaterThan(-1);
+    const r = lines.findIndex((l, n) => n > i && l.trim() === "run: |");
+    const body: string[] = [];
+    for (let n = r + 1; n < lines.length; n++) {
+      if (lines[n].trim() && !/^\s{10}/.test(lines[n])) break;
+      body.push(lines[n].replace(/^\s{10}/, ""));
+    }
+    const script = body.join("\n");
+    expect(script, "جسم الخطوة ما اتقراش").toContain("GITHUB_ENV");
+
+    const gs = JSON.stringify({
+      project_info: { project_id: "p" },
+      client: [{ client_info: { android_client_info: { package_name: "com.datalife.raachat" } } }],
+    });
+    const run = (GS: string) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fb-"));
+      fs.mkdirSync(path.join(dir, "mobile/android/app"), { recursive: true });
+      const envFile = path.join(dir, "gh-env");
+      fs.writeFileSync(envFile, "");
+      const p = spawnSync("sh", ["-c", script], { cwd: dir, env: { ...process.env, GS, GITHUB_ENV: envFile }, encoding: "utf8" });
+      return { out: p.stdout + p.stderr, env: fs.readFileSync(envFile, "utf8"), code: p.status };
+    };
+
+    const ok = run(gs);
+    expect(ok.code, `الخطوة فشلت بملف سليم: ${ok.out}`).toBe(0);
+    expect(ok.env, "الملف موجود ومع ذلك العلم ما اتصدّرش — الإشعارات هتفضل مقفولة")
+      .toContain("VITE_NATIVE_PUSH=1");
+
+    const none = run("");
+    expect(none.code, `الخطوة فشلت بلا Secret: ${none.out}`).toBe(0);
+    expect(none.env, "🔴 العلم اتصدّر بلا ملف Firebase — دي بالظبط الحزمة اللي بتكرّش")
+      .not.toContain("VITE_NATIVE_PUSH");
+  });
+
+  // والترتيب هو المعنى: الواجهة بتتبني مرة واحدة، فلو خطوة Firebase اتحرّكت
+  // تحتها العلم مايوصلش للبناء والإشعارات تتقفل في سكوت على حزمة معاها Firebase.
+  it("خطوة Firebase قبل بناء الواجهة", () => {
+    const s = cmds();
+    const fb = s.indexOf("- name: إعداد Firebase");
+    const web = s.indexOf("npx vite build");
+    expect(fb).toBeGreaterThan(-1);
+    expect(web).toBeGreaterThan(-1);
+    expect(fb, "خطوة Firebase لازم تسبق بناء الواجهة عشان العلم يوصله").toBeLessThan(web);
+  });
+
+  // ولأن الملف بقى بيتكتب قبل `cap sync`، لازم فحص إنه لسه موجود بعده: لو
+  // اختفى، الواجهة المبنية **فيها العلم** فبتنادي register على حزمة بلا
+  // Firebase = نفس الكراش بحزمة شكلها سليمة.
+  it("فحص إن إعداد Firebase باقي بعد cap sync", () => {
+    const s = cmds();
+    const sync = s.indexOf("cap sync android");
+    const gradle = s.indexOf("assembleDebug");
+    const check = s.indexOf("google-services.json اختفى");
+    expect(check, "مفيش فحص إن الملف باقي بعد cap sync").toBeGreaterThan(-1);
+    expect(check).toBeGreaterThan(sync);
+    expect(check, "الفحص لازم قبل جريدل").toBeLessThan(gradle);
+    // ومشروط بالعلم: بناء بلا Secret مالوش ملف، وده حالة صالحة مش فشل.
+    const near = s.slice(check - 260, check);
+    expect(near, "الفحص لازم يبقى مشروطًا بـVITE_NATIVE_PUSH").toMatch(/VITE_NATIVE_PUSH/);
   });
 });
