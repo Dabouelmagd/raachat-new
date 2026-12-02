@@ -28,6 +28,12 @@ REMIND_HOURS=${REMIND_HOURS:-12}   # إعادة التنبيه على نفس ا�
 MIN_DUMP=${MIN_DUMP:-4096}         # بايت — أقل من كده النسخة فاشلة
 MAX_DUMP_AGE_H=${MAX_DUMP_AGE_H:-26}
 MAX_DRIVE_AGE_H=${MAX_DRIVE_AGE_H:-26}   # عمر آخر رفع ناجح على درايف (الجدولة يومية)
+MAX_JOURNEY_AGE_H=${MAX_JOURNEY_AGE_H:-26}  # عمر آخر رحلة يومية (الجدولة يومية)
+# 🔴 بتتحمّل هنا على المستوى الأعلى مش جوه أي `if`: فحص الرحلة تحت بينادي
+# `journey_mark_age_h`، ولو التحميل كان جوه شرط تاني (زي drivemark اللي جوه
+# شرط BACKUP_KEY) الدالة تبقى مش موجودة والفحص يقع بـ"command not found".
+# shellcheck source=scripts/lib/journeymark.sh
+. "$(dirname "$0")/lib/journeymark.sh"
 MAX_DISK_PCT=${MAX_DISK_PCT:-85}
 MIN_CERT_DAYS=${MIN_CERT_DAYS:-20}
 
@@ -269,6 +275,36 @@ if [ -n "$days" ]; then
   [ "$left" -ge "$MIN_CERT_DAYS" ] && ok "cert" "باقي $left يوم" || fail "cert" "الشهادة باقي لها $left يوم بس — certbot يمكن واقف"
 else
   fail "cert" "مش قادر أقرا تاريخ انتهاء الشهادة"
+fi
+
+# ١١) الرحلة اليومية — **بس لو حسابا الفحص متظبطين** (مش متظبطين = حالة معروفة)
+# الفحوص من ١ لـ١٠ كلها بنية تحتية: الـAPI بيردّ · الكونتينرات · القاعدة · القرص
+# · النسخ · TURN · VAPID · الشهادة. **ولا واحد فيهم بيسجّل دخول** — فممكن يكونوا
+# كلهم خضرا والمستخدم مش قادر يدخل ولا يبعت رسالة.
+#
+# والمراقبة **بتقرا** العلامة بس ومابتشغّلش الرحلة: الرحلة بتبعت رسالة حقيقية،
+# فتشغيلها كل ١٠ دقايق = ١٤٤ رسالة في اليوم. الكرون اليومي
+# (`scripts/install-journey-cron.sh`) هو اللي بيشغّلها ويكتب النتيجة.
+if [ -n "$(cfg JOURNEY_EMAIL1)" ] && [ -n "$(cfg JOURNEY_PASSWORD)" ]; then
+  jage=$(journey_mark_age_h)
+  jsum=$(journey_mark_summary)
+  case "$jage" in
+    missing)    fail "journey" "الرحلة اليومية عمرها ما اتشغّلت — ثبّتي الكرون: bash scripts/install-journey-cron.sh" ;;
+    unreadable) fail "journey" "ملف نتيجة الرحلة ($JOURNEY_MARK) مبهدل — شغّلي: bash scripts/daily-journey.sh" ;;
+    future)     fail "journey" "وقت آخر رحلة في المستقبل — ساعة السيرفر اتغيّرت أو الملف اتعدّل بالإيد" ;;
+    *)
+      # قديمة = الكرون واقف. وده عطل في حدّ ذاته: نتيجة أول امبارح مابتقولش
+      # إن التطبيق شغّال النهاردة.
+      if [ "$jage" -gt "$MAX_JOURNEY_AGE_H" ]; then
+        fail "journey" "آخر رحلة من $jage ساعة (الحد $MAX_JOURNEY_AGE_H) — الكرون اليومي واقف"
+      else
+        case "$jsum" in
+          ok\ *) ok "journey" "آخر رحلة قبل $jage ساعة: $jsum" ;;
+          *)     fail "journey" "آخر رحلة قبل $jage ساعة فيها عطل: $jsum — التفاصيل: bash scripts/daily-journey.sh --check" ;;
+        esac
+      fi
+      ;;
+  esac
 fi
 
 # ── التنبيه: على التغيّر بس ────────────────────────────────────────────────

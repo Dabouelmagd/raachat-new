@@ -17,6 +17,7 @@ playwright-report/
 .playwright/
 .monitor-state
 .drive-backup-ok
+.journey-last
 
 # نواتج بناء أندرويد (مشروع Capacitor نفسه بيتحفظ في git)
 mobile/android/app/build/
