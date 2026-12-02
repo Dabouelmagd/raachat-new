@@ -318,28 +318,91 @@ describe("إضافات Capacitor في الواجهة", () => {
     expect(src).toMatch(/registerPlugin\?\.\(name\)/);
   });
 
-  it("صلاحية جهات الاتصال معلنة في المانيفست", () => {
+  /**
+   * 🔴 القراءة معلنة و**الكتابة ممنوعة ترجع** (٢ ديسمبر ٢٠٢٦).
+   *
+   * `WRITE_CONTACTS` بيحلّ العطل بسطر واحد — وعشان كده بالظبط محتاج حارس.
+   * إحنا عمرنا ما بنكتب في جهات الاتصال، وجوجل بتلغي الكتابة المباشرة
+   * بالصلاحية دي في إصدار أندرويد الجايّ، وسياسة جهات الاتصال (٢٧ يناير ٢٠٢٧)
+   * بتضيّق على الصلاحيات الحساسة. فإعلانها = صلاحية حساسة بلا استخدام في لستة
+   * بتواجه إقرارًا أصلًا.
+   */
+  it("صلاحية جهات الاتصال: القراءة معلنة والكتابة ممنوعة", () => {
     const m = fs.readFileSync(path.join(ROOT, "mobile/android/app/src/main/AndroidManifest.xml"), "utf8");
     expect(m).toContain("android.permission.READ_CONTACTS");
+    expect(m, "مابنكتبش في جهات الاتصال — ومابنطلبش صلاحية مابنستخدمهاش").not.toContain("android.permission.WRITE_CONTACTS");
   });
 
   /**
-   * 🔴 الحكم هنا على ملفات **متتبَّعة في git** بس.
+   * 🔴 جهات الاتصال بقت **إضافة محلية** في الريبو بدل `@capacitor-community/contacts`
+   * (٢ ديسمبر ٢٠٢٦، من أول تجربة على جهاز حقيقي).
    *
-   * النسخة الأولى كانت بتقرا `assets/capacitor.plugins.json` — و`.gitignore`
-   * بتاع Capacitor بيتجاهله (سطر ١٠٠). فهو موجود على جهاز فيه `cap sync`
-   * اتشغّل، و**مش موجود في نسخة CI النضيفة** → `readFileSync` بترمي →
-   * وظيفة السيرفر حمرا. وعدّى **إحدى عشرة نشرة** كده (١٩–٢٠ أكتوبر ٢٠٢٦)
-   * وإحنا بنقول «الاختبارات عدّت» من تشغيل محلي.
+   * إضافة المجتمع بتعلن اسم صلاحية واحد بيلمّ READ **و**WRITE مع بعض، وCapacitor
+   * بيقول: «الصلاحيات اللي ليها نفس الاسم لازم تكون كلها متحققة، وإلا كلها بتفشل»
+   * — ومانيفست فيه READ وحدها كان بيخلّي الإضافة **مستحيل تشتغل**، فجهات الاتصال
+   * عمرها ما اشتغلت ولا مرة في الـAPK. والفحوص القديمة كانت بتثبّت إن الإضافة
+   * **مربوطة**، وهي كانت مربوطة فعلًا — الحارس كان بيفحص وجودها مش **قدرتها
+   * تشتغل**. نفس درس «حارس بيمنع ادعاءً كاذبًا مابيمنعش صمتًا كاذبًا».
    *
-   * و`capacitor.build.gradle` **متتبَّع** وبيثبّت نفس الحاجة: الإضافة
-   * مربوطة في بناء أندرويد. ومعاه `mobile/package.json` للتبعية نفسها.
+   * والحكم هنا على ملفات **متتبَّعة في git** بس — `assets/capacitor.plugins.json`
+   * متجاهَل (`.gitignore` بتاع Capacitor سطر ١٠٠) فقراءته كانت تفشّل CI على نسخة
+   * نضيفة، وعدّى كده إحدى عشرة نشرة في أكتوبر وإحنا بنقول «الاختبارات عدّت».
    */
-  it("إضافة جهات الاتصال مسجَّلة في مشروع أندرويد", () => {
-    const gradle = fs.readFileSync(path.join(ROOT, "mobile/android/app/capacitor.build.gradle"), "utf8");
-    expect(gradle).toContain("capacitor-community-contacts");
-    const pkg = fs.readFileSync(path.join(ROOT, "mobile/package.json"), "utf8");
-    expect(pkg).toContain("@capacitor-community/contacts");
+  describe("إضافة جهات الاتصال المحلية", () => {
+    const JAVA = "mobile/android/app/src/main/java/com/datalife/raachat";
+    // التعليقات بتشرح العطل فبتذكر WRITE_CONTACTS و`super.onCreate` بالضرورة —
+    // فالحكم على الكود بعد شيل التعليقات (درس حارس `Capacitor.Plugins`).
+    const java = (f: string) =>
+      fs.readFileSync(path.join(ROOT, JAVA, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+    it("بتطلب القراءة وحدها — مفيش WRITE في الـannotation", () => {
+      const s = java("ContactsReadPlugin.java");
+      expect(s).toContain("Manifest.permission.READ_CONTACTS");
+      expect(s, "اسم الصلاحية لو لمّ WRITE كمان، Capacitor بيرفض النداء كله").not.toContain("WRITE_CONTACTS");
+      expect(s, 'اسم الصلاحية عقد مع `getPermissionState` جوّه الإضافة').toContain('alias = "contacts"');
+    });
+
+    it("اسم الإضافة مطابق للاسم اللي الواجهة بتسجّل بيه", () => {
+      // 🔴 لو الاتنين افترقوا: `capPlugin("Contacts")` بترجّع `undefined` وجهات
+      // الاتصال تبان «غير مدعومة» على جهاز سليم — بلا أي خطأ في أي مكان.
+      expect(java("ContactsReadPlugin.java")).toContain('name = "Contacts"');
+      const dev = fs.readFileSync(path.join(SRC, "contacts/device.ts"), "utf8");
+      expect(dev).toContain('capPlugin<CapContacts>("Contacts")');
+    });
+
+    it("مسجَّلة في MainActivity **قبل** super.onCreate", () => {
+      // 🔴 الترتيب هو المعنى: `super.onCreate` بينتهي بـ`load()` اللي بيبني الجسر
+      // من الـbuilder، فأي `registerPlugin` بعده بيضيف لـbuilder اتستهلك —
+      // الإضافة مش بتتسجّل ومفيش ولا خطأ.
+      const s = java("MainActivity.java");
+      const reg = s.indexOf("registerPlugin(ContactsReadPlugin.class)");
+      const sup = s.indexOf("super.onCreate");
+      expect(reg, "الإضافة مش مسجَّلة في MainActivity").toBeGreaterThan(-1);
+      expect(sup, "مفيش super.onCreate — الفرضية اتغيّرت").toBeGreaterThan(-1);
+      expect(reg, "التسجيل بعد super.onCreate مابيعملش حاجة في سكوت").toBeLessThan(sup);
+    });
+
+    /**
+     * 🔴 حارس على **الرسالة الكاذبة** — والحكم الحقيقي عليها في المتصفح.
+     *
+     * السلوك نفسه متفحوص في `test/ui/contacts.spec.ts` بجسر Capacitor حقيقي
+     * الشكل ورفض بنصّ Capacitor الحقيقي: الشاشة لازم تقول «تعذّرت» وتعرض النصّ
+     * الخام، ومتلومش الجهاز. والحارس ده بيمنع **شيل** التصنيف من الشاشة —
+     * ومفيش import من `src/` هنا لأنها برّه `rootDir` بتاع السيرفر فـ`tsc`
+     * بيرفضها (TS6059، والـ`@ts-expect-error` نفسها بتبقى TS2578).
+     */
+    it("شاشة الأصدقاء بتصنّف الخطأ ومابتخمّنش سببه", () => {
+      const s = fs.readFileSync(path.join(SRC, "screens/FriendsScreen.tsx"), "utf8");
+      expect(s, "التصنيف من المصدر الواحد مش بمقارنة نصّ في الشاشة").toContain("contactsErrorKind(");
+      expect(s, "النصّ الخام لازم يتعرض لما السبب مجهول — ده التشخيص الوحيد من صورة").toContain("setDetail(m)");
+    });
+
+    it("إضافة المجتمع مشيلة من التبعيات والبناء", () => {
+      const pkg = fs.readFileSync(path.join(ROOT, "mobile/package.json"), "utf8");
+      expect(pkg, "بترجّع نفس العطل: اسم صلاحية بيلمّ WRITE").not.toContain("@capacitor-community/contacts");
+      const gradle = fs.readFileSync(path.join(ROOT, "mobile/android/app/capacitor.build.gradle"), "utf8");
+      expect(gradle).not.toContain("capacitor-community-contacts");
+    });
   });
 
   /**

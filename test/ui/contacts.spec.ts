@@ -62,8 +62,53 @@ test("رفض الصلاحية بيقول للمستخدم يفعّلها من ا
 
   await page.getByRole("button", { name: /موافقة ومزامنة|Allow and sync/ }).click();
   await expect(page.getByText(/لا توجد صلاحية لجهات الاتصال/)).toBeVisible();
-  // ومش رسالة «الجهاز مش بيسمح» — دي معناها إننا ما لقيناش الإضافة أصلًا
-  await expect(page.getByText(/مش بيسمح بقراءة جهات الاتصال/)).toBeHidden();
+  // ومش رسالة «الجهاز مش بيدعم» — دي معناها إننا ما لقيناش الإضافة أصلًا.
+  // ⚠️ النصّ ده كان `/مش بيسمح/` (عامية) بعد تحويل الفصحى في ٢٦ أكتوبر، يعني
+  // كان **مابيطابقش حاجة** و`toBeHidden` بتعدّي على الفاضي — تأكيد ميت.
+  await expect(page.getByText(/لا يدعم قراءة جهات الاتصال/)).toBeHidden();
+  expectNoPageErrors(page);
+});
+
+/**
+ * 🔴 **السبب المجهول — والعطل اللي ده موجود عشانه (٢ ديسمبر ٢٠٢٦).**
+ *
+ * `FriendsScreen` كان بيحوّل **أي** خطأ غير `"denied"` لرسالة واحدة بتقول إن
+ * الجهاز أو المتصفح مش بيدعم القراءة. وعلى جهاز داليا — أندرويد، التطبيق
+ * المثبَّت، الإضافة متركّبة — السبب الحقيقي كان رفض Capacitor:
+ *
+ *   «Missing the following permissions in AndroidManifest.xml: WRITE_CONTACTS»
+ *
+ * (اسم الصلاحية في إضافة المجتمع بيلمّ READ وWRITE مع بعض، ومانيفستنا فيه READ
+ * وحدها، فCapacitor بيرفض النداء من أصله.) وأنا قريت الرسالة كأنها تشخيص وقلت
+ * لها إنها فاتحة المتصفح. **رسالة بتسمّي سببًا كاذبًا أسوأ من رسالة عامة** —
+ * نفس عائلة درس «لوج بيكدب في الوقت أسوأ من لوج بلا وقت».
+ *
+ * فالفاصل هنا: النصّ الخام ظاهر على الشاشة (فصورة واحدة تبقى تشخيصًا)، والرسالة
+ * **مابتلومش** الجهاز ولا المتصفح.
+ */
+test("سبب مجهول: «تعذّرت» ومعاها النصّ الخام — مش لوم الجهاز", async ({ page }) => {
+  const REAL = "Missing the following permissions in AndroidManifest.xml:\nandroid.permission.WRITE_CONTACTS\n";
+  await page.addInitScript((msg: string) => {
+    const w = window as unknown as ContactsWin;
+    w.__rcPlugins = {
+      Contacts: {
+        requestPermissions: async () => { throw new Error(msg); },
+        getContacts: async () => ({ contacts: [] }),
+      },
+    };
+  }, REAL);
+  await stubCapacitor(page, ["Contacts"]);
+  await openApp(page);
+  await openFriends(page);
+
+  await page.getByRole("button", { name: /موافقة ومزامنة|Allow and sync/ }).click();
+
+  await expect(page.getByText(/تعذّرت قراءة جهات الاتصال/)).toBeVisible();
+  await expect(page.getByText(/WRITE_CONTACTS/)).toBeVisible();
+  await expect(page.getByText(/لا يدعم قراءة جهات الاتصال/)).toBeHidden();
+  await expect(page.getByText(/لا توجد صلاحية لجهات الاتصال/)).toBeHidden();
+  // ومفيش طريق مسدود: «حاول مرة أخرى» موجود
+  await expect(page.getByRole("button", { name: /حاول مرة أخرى|Try again/ })).toBeVisible();
   expectNoPageErrors(page);
 });
 

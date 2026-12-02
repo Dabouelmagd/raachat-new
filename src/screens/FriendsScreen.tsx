@@ -7,6 +7,7 @@ import { API_ON } from "../api/client";
 import { LEGAL, inviteUrl } from "../legal";
 import { useAppActions } from "../store/AppContext";
 import { canReadContacts, consentGiven, matchContacts, readDeviceContacts, setConsent, type Friend } from "../contacts/device";
+import { contactsErrorKind } from "../contacts/errorKind";
 
 export default function FriendsScreen() {
   const t = useT();
@@ -14,12 +15,15 @@ export default function FriendsScreen() {
   const { createDm } = useAppActions();
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [err, setErr] = useState("");
+  // 🔴 نصّ الخطأ الخام لما السبب مش معروف — مش تجميلًا، ده وسيلة التشخيص الوحيدة
+  // من صورة شاشة. التفاصيل في `catch` تحت.
+  const [detail, setDetail] = useState("");
   const [onApp, setOnApp] = useState<Friend[]>([]);
   const [notOn, setNotOn] = useState<{ phone: string; name: string }[]>([]);
   const [q, setQ] = useState("");
 
   const sync = async () => {
-    setState("loading"); setErr("");
+    setState("loading"); setErr(""); setDetail("");
     try {
       const list = await readDeviceContacts();
       const r = await matchContacts(list);
@@ -27,8 +31,28 @@ export default function FriendsScreen() {
       setNotOn(r.notOnApp.map((p) => ({ phone: p, name: r.byPhone.get(p) ?? p })));
       setState("done");
     } catch (e) {
-      setErr((e as Error).message === "denied" ? t("لا توجد صلاحية لجهات الاتصال. فعِّلها من إعدادات الجهاز.", "Contacts permission denied. Enable it in device settings.")
-        : t("جهازك أو متصفحك لا يسمح بقراءة جهات الاتصال. افتح التطبيق على الهاتف، أو ادعُ أصدقاءك بالرابط.", "This device/browser can't read contacts. Use the mobile app, or invite friends with the link."));
+      // 🔴 سببان معروفان وثالث مجهول — ومنعرضش سببًا ما فحصناهوش.
+      //
+      // الرسالة القديمة كانت `else` بتاعة **كل** الأعطال وبتقول «جهازك أو متصفحك
+      // لا يسمح بقراءة جهات الاتصال». وده كلام بيلوم جهاز المستخدم على عطل عندنا:
+      // في ٢ ديسمبر ٢٠٢٦ طلّعتها على جهاز الإضافة متركّبة فيه فعلًا — السبب الحقيقي
+      // كان رفض Capacitor لنداء الصلاحية («Missing … WRITE_CONTACTS in
+      // AndroidManifest.xml»)، وأنا قريت الرسالة كأنها تشخيص فقلت لداليا إنها في
+      // المتصفح. ساعة شغل على تشخيص غلط، ومصدره الرسالة دي.
+      //
+      // القاعدة: `denied` و`unsupported` بنرميهم إحنا فنعرف معناهم، وأي حاجة تانية
+      // سببها مجهول — فبنقول «تعذّرت» ونعرض **النصّ الخام** جنبها. صورة شاشة واحدة
+      // تبقى تشخيصًا كاملًا بدل تخمين.
+      const m = (e as Error)?.message ?? "";
+      const kind = contactsErrorKind(m);
+      if (kind === "denied") {
+        setErr(t("لا توجد صلاحية لجهات الاتصال. فعِّلها من إعدادات الجهاز.", "Contacts permission denied. Enable it in device settings."));
+      } else if (kind === "unsupported") {
+        setErr(t("هذا الجهاز أو المتصفح لا يدعم قراءة جهات الاتصال. افتح التطبيق على هاتفك، أو ادعُ أصدقاءك بالرابط.", "This device or browser can't read contacts. Use the mobile app, or invite friends with the link."));
+      } else {
+        setErr(t("تعذّرت قراءة جهات الاتصال.", "Couldn't read contacts."));
+        setDetail(m);
+      }
       setState("error");
     }
   };
@@ -63,7 +87,15 @@ export default function FriendsScreen() {
           </div>
         )}
         {state === "loading" && <p className="mt-8 text-center text-xs text-neutral-500">{t("جارٍ مطابقة جهات الاتصال…", "Matching contacts…")}</p>}
-        {state === "error" && <p className="mt-4 rounded-xl bg-rachat-card p-3 text-xs text-rachat-coral">{err}</p>}
+        {state === "error" && (
+          <div className="mt-4 rounded-xl bg-rachat-card p-3">
+            <p className="text-xs leading-6 text-rachat-coral">{err}</p>
+            {detail && (
+              <p dir="ltr" className="mt-2 select-all break-words rounded-lg bg-rachat-black px-2 py-1.5 text-[10px] leading-5 text-neutral-500">{detail}</p>
+            )}
+            <button onClick={() => void sync()} className="mt-2.5 rounded-lg bg-rachat-black px-3 py-1.5 text-[11px] text-neutral-300">{t("حاول مرة أخرى", "Try again")}</button>
+          </div>
+        )}
         {state === "done" && (
           <>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("بحث في جهات الاتصال", "Search contacts")} className="mb-3 mt-2 w-full rounded-xl bg-rachat-card px-3.5 py-2.5 text-xs text-rachat-papyrus outline-none" />
