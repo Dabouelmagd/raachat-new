@@ -6,7 +6,7 @@ import { useT } from "../i18n";
 import { API_ON } from "../api/client";
 import { LEGAL, inviteUrl } from "../legal";
 import { useAppActions } from "../store/AppContext";
-import { canReadContacts, consentGiven, matchContacts, readDeviceContacts, setConsent, type Friend } from "../contacts/device";
+import { canReadContacts, consentGiven, matchContacts, matchReady, readDeviceContacts, setConsent, type Friend } from "../contacts/device";
 import { contactsErrorKind } from "../contacts/errorKind";
 
 export default function FriendsScreen() {
@@ -21,6 +21,11 @@ export default function FriendsScreen() {
   const [onApp, setOnApp] = useState<Friend[]>([]);
   const [notOn, setNotOn] = useState<{ phone: string; name: string }[]>([]);
   const [q, setQ] = useState("");
+  /**
+   * 🔴 `null` = الرد لسه ما جاش. والعرض بيحكم بـ`ready === false` مش `!ready` —
+   * نفس درس `topupReady`: مانكتبش «غير متاحة» على حاجة ممكن تكون شغّالة.
+   */
+  const [ready, setReady] = useState<boolean | null>(null);
 
   const sync = async () => {
     setState("loading"); setErr(""); setDetail("");
@@ -56,7 +61,16 @@ export default function FriendsScreen() {
       setState("error");
     }
   };
-  useEffect(() => { if (consentGiven()) void sync(); /* eslint-disable-next-line */ }, []);
+  // المزامنة مابتشتغلش قبل ما نتأكد إنها ممكن تلاقي حد — وإلا بتطلّع «مفيش حد من
+  // جهات اتصالك على التطبيق» وهي جملة بتوحي إن المطابقة اشتغلت ومفيش نتيجة.
+  useEffect(() => {
+    void (async () => {
+      const r = await matchReady();
+      setReady(r);
+      if (r && consentGiven()) await sync();
+    })();
+    /* eslint-disable-next-line */
+  }, []);
 
   // 🔴 الرابط بيتبعت لناس برّه التطبيق، فلو مفيش أصل عام بنبعت الدعوة **بلا
   // رابط** بدل ما نبعت `https://localhost` اللي مستحيل يفتح عند حد.
@@ -77,7 +91,21 @@ export default function FriendsScreen() {
     <div className="flex h-full flex-col bg-rachat-black">
       <Header title={t("الأصدقاء", "Friends")} />
       <div className="flex-1 overflow-y-auto px-4 pb-6">
-        {state === "idle" && !consentGiven() && (
+        {/*
+          🔴 المطابقة محتاجة رقم متحقَّق بـSMS، والتحقق بـSMS موقوف — فالنتيجة
+          فاضية دايمًا. بنقول الحقيقة ونوجّه للدعوة بالرابط بدل زرار بيشتغل
+          ويطلّع «مفيش حد» وكأن المطابقة اشتغلت.
+        */}
+        {ready === false && (
+          <div className="mt-2 rounded-2xl bg-rachat-card p-4">
+            <div className="mb-2 flex items-center gap-2 text-rachat-gold"><ShieldCheck size={18} /><b className="text-sm">{t("مطابقة جهات الاتصال غير متاحة حاليًا", "Contact matching isn't available yet")}</b></div>
+            <p className="text-xs leading-6 text-neutral-400">{t(
+              "تعتمد المطابقة على رقم هاتف مُتحقَّق منه برسالة نصية، والتحقق بالرسائل النصية غير مفعَّل حتى الآن — لذلك لن تظهر نتائج. ادعُ أصدقاءك بالرابط إلى أن يصبح التحقق متاحًا.",
+              "Matching relies on a phone number verified by SMS, and SMS verification isn't enabled yet — so it would return no results. Invite your friends with a link until verification is available.",
+            )}</p>
+          </div>
+        )}
+        {ready !== false && state === "idle" && !consentGiven() && (
           <div className="mt-2 rounded-2xl bg-rachat-card p-4">
             <div className="mb-2 flex items-center gap-2 text-rachat-gold"><ShieldCheck size={18} /><b className="text-sm">{t("اعرف مَن من أصدقائك على رع شات", "Find friends on Raa Chat")}</b></div>
             <p className="text-xs leading-6 text-neutral-400">{t("سنقرأ الأسماء والأرقام المحفوظة على هاتفك ونطابقها مع المسجّلين لنُظهر لك مَن لديه التطبيق ومَن لا. وتُرسَل الأرقام مرة واحدة للمطابقة فقط ولا نخزّنها على الخادم، ويمكنك إيقاف ذلك في أي وقت.",

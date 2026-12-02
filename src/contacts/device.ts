@@ -51,6 +51,22 @@ export async function readDeviceContacts(): Promise<DeviceContact[]> {
 
 const clean = (p: string) => p.replace(/[\s\-().]/g, "");
 
+/**
+ * 🔴 هل المطابقة ممكن تلاقي حد أصلًا؟ القرار من السيرفر مش مكتوب هنا — المطابقة
+ * على الرقم **المتحقَّق بـSMS**، والتحقق بـSMS موقوف، فالنتيجة فاضية دايمًا.
+ * بنسأل قبل ما نعرض زرار المزامنة عشان ما نوعدش بحاجة مستحيلة. وأول ما يبقى فيه
+ * مزوّد SMS وحساب متحقِّق، الزرار يرجع **بلا نشر واجهة** (نمط `topupReady`).
+ */
+export async function matchReady(): Promise<boolean> {
+  if (!API_ON) return true; // بناء الديمو بيطابق محليًا
+  try {
+    return (await api<{ ready: boolean }>("/contacts/ready")).ready;
+  } catch {
+    // الرد ما جاش (سيرفر قديم أو شبكة) — منقفلش ميزة على شك
+    return true;
+  }
+}
+
 /** مطابقة مع المسجّلين. السيرفر مش بيخزّن الأرقام. */
 export async function matchContacts(list: DeviceContact[]): Promise<MatchResult & { byPhone: Map<string, string> }> {
   const byPhone = new Map(list.map((c) => [clean(c.phone), c.name]));
