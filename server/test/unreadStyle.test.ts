@@ -36,6 +36,27 @@ describe("شكل غير المقروء في القوايم", () => {
   });
 
   /**
+   * 🔴 ٢ ديسمبر ٢٠٢٦: اسم المحادثة اللي فيها جديد كان `text-white` **ثابت**،
+   * وكارت المحادثة في الوضع الفاتح أبيض — فالاسم **بيختفي تمامًا**. الحارس على
+   * **اللون** مش على الوزن، لأن كل اختبارات المتصفح بتقيس الوزن وعدّت على العطل.
+   *
+   * والمسموح هو المتغيّرات اللي بتتبدّل مع الثيم في `index.css` فقط
+   * (`papyrus` · `black` · `card` · `maroon`) — `text-white`/`text-black` أو أي
+   * لون ثابت (`ink` · `cream` · `red`…) بيبقى صح في وضع وغلط في التاني.
+   */
+  it("🔴 لون اسم المحادثة لازم يتبدّل مع الثيم — مفيش لون ثابت", () => {
+    const src = read("src/components/unread.tsx");
+    const body = src.replace(/\/\*[^]*?\*\//g, "").replace(/(?<!:)\/\/[^\n]*/g, "");
+    const m = body.match(/threadNameClass\s*=\s*\([^)]*\)\s*=>\s*`([^`]+)`/);
+    expect(m, "شكل `threadNameClass` اتغيّر — صلّحي الحارس مع الكود").toBeTruthy();
+    const themed = ["papyrus", "black", "card", "maroon"];
+    const colors = [...m![1].matchAll(/text-([a-z0-9-]+)/g)].map((x) => x[1]);
+    expect(colors.length, "مفيش ولا لون اتفحص — المطابقة بايظة").toBeGreaterThanOrEqual(1);
+    const bad = colors.filter((c) => c !== "sm" && !themed.some((t) => c === `rachat-${t}`));
+    expect(bad, "الألوان دي ثابتة ومابتتبدّلش مع الثيم — بتختفي في وضع منهم").toEqual([]);
+  });
+
+  /**
    * أي شاشة بتفلتر `threads` وبترسم اسمها لازم تاخد الشكل من المصدر الواحد —
    * وإلا شاشة جديدة تطلع بولد دايمًا وتكرّر نفس البلاغ.
    */
