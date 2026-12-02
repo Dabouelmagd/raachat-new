@@ -124,6 +124,8 @@
   .btn-line:hover{border-color:var(--gold)}
   .btn-off{background:var(--surface-t); color:var(--muted); border-color:var(--line); cursor:default}
   .btn:focus-visible{outline:2px solid var(--gold); outline-offset:3px}
+  /* أيقونة جوه الزرار — .btn أصلًا inline-flex بـgap، فالأيقونة بتتظبط جنب النصّ لوحدها */
+  .btn svg{width:18px; height:18px; flex:0 0 auto; fill:currentColor}
 
   /* ——— الصدر ——— */
   .hero{
@@ -359,10 +361,10 @@
     <p class="lede">رسائل ومكالمات صوت وفيديو، جروبات وقنوات، غرف صوتية، ستوري، واستطلاعات — بواجهة عربية بالكامل وملصقات فرعونية.<br>
       <b>بهوية مصرية أصيلة، تجمع عراقة الماضي وتكنولوجيا المستقبل.</b></p>
     <div class="ctas">
-      <a class="btn btn-main" href="https://app.raachateg.com">افتح من المتصفح</a>
-      <a class="btn btn-line" href="#download">نزّل نسخة أندرويد</a>
+      <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل من جوجل بلاي</a>
+      <a class="btn btn-line" href="https://app.raachateg.com">افتح من المتصفح</a>
     </div>
-    <p class="hint">مفيش تثبيت لازم — التطبيق بيفتح من المتصفح وتقدر تحفظه على شاشتك الرئيسية.</p>
+    <p class="hint">التطبيق على جوجل بلاي، وكمان بيفتح من المتصفح على أي جهاز من غير تثبيت.</p>
   </div>
 </div>
 
@@ -420,7 +422,7 @@
       <ul>
         <li><span class="tag">قريبًا</span><span><b>المحفظة ودفع الفواتير:</b> الشاشة موجودة والشحن مقفول لحد ما نتوصّل بشريك دفع مرخّص. ومكتوب «قريبًا» جوه التطبيق نفسه — مفيش حد بيدخل ويرتدّ في آخر خطوة.</span></li>
         <li><span class="tag">قريبًا</span><span><b>التسجيل برقم الموبايل:</b> دلوقتي التسجيل <b>بالإيميل</b>، لأن الرسائل القصيرة محتاجة تعاقد مع مجمّع مصري.</span></li>
-        <li><span class="tag">قريبًا</span><span><b>التطبيق على المتاجر:</b> لسه مش منشور على جوجل بلاي ولا آب ستور، ونسخة الآيفون لسه مابدأتش.</span></li>
+        <li><span class="tag">قريبًا</span><span><b>نسخة الآيفون:</b> لسه بتتجهّز. التطبيق متاح دلوقتي على <b>جوجل بلاي</b>، ومن المتصفح على أي جهاز.</span></li>
         <li><span class="tag">قريبًا</span><span><b>ترجمة الجمل الطويلة:</b> القاموس شغّال، والترجمة الآلية الكاملة لسه مش مفعّلة.</span></li>
       </ul>
     </div>
@@ -516,29 +518,29 @@
 <section id="download">
   <div class="wrap">
     <div class="kicker">التنزيل</div>
-    <h2>تشتغل من المتصفح، أو تنزّل نسخة أندرويد</h2>
-    <p class="sub">التطبيق لسه مش منشور على المتاجر — فمكتوب تحت بالظبط إيه المتاح النهاردة وإيه اللي لسه جايّ.</p>
+    <h2>نزّله من جوجل بلاي، أو شغّله من المتصفح</h2>
+    <p class="sub">التطبيق متاح على جوجل بلاي ومن المتصفح — ومكتوب تحت بالظبط إيه المتاح النهاردة وإيه اللي لسه جايّ.</p>
     <div class="dl g2 grid">
       <div class="dlcard live">
-        <h3>من المتصفح <span class="pill pill-live">متاح الآن</span></h3>
-        <p>أسرع طريقة، وشغّالة على الأندرويد والآيفون والكمبيوتر. وتقدر تحفظه على الشاشة الرئيسية فيفتح بأيقونته زي أي تطبيق.</p>
-        <a class="btn btn-main" href="https://app.raachateg.com">افتح رع شات</a>
+        <h3>جوجل بلاي <span class="pill pill-live">متاح الآن</span></h3>
+        <p>النسخة الرسمية على المتجر — بتتثبّت بضغطة، والتحديثات بتوصلك تلقائي من غير ما تعمل حاجة.</p>
+        <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل من جوجل بلاي</a>
       </div>
-      <div class="dlcard">
-        <h3>أندرويد (APK) <span class="pill pill-soon">نسخة تجربة</span></h3>
-        <p>نسخة للتجربة موقّعة بمفتاح تطوير — مش نسخة متجر. أندرويد هيسألك تسمح بالتثبيت من هذا المصدر، وده طبيعي لأي ملف برّه المتجر.</p>
-        <ol><li>نزّل الملف من الزرار تحت.</li><li>وافق على «السماح بالتثبيت من هذا المصدر» لما الجهاز يسأل.</li><li>التحديثات مش تلقائية هنا — كل نسخة جديدة بتتنزّل وتتثبّت بإيدك.</li></ol>
-        <a class="btn btn-line" href="https://github.com/Dabouelmagd/raachat-new/releases/latest/download/raachat.apk">نزّل ملف APK</a>
+      <div class="dlcard live">
+        <h3>من المتصفح <span class="pill pill-live">متاح الآن</span></h3>
+        <p>من غير تثبيت خالص، وشغّالة على الأندرويد والآيفون والكمبيوتر. وتقدر تحفظه على الشاشة الرئيسية فيفتح بأيقونته زي أي تطبيق.</p>
+        <a class="btn btn-line" href="https://app.raachateg.com">افتح رع شات</a>
       </div>
       <div class="dlcard">
         <h3>آيفون وآيباد <span class="pill pill-soon">قريبًا</span></h3>
-        <p>نسخة iOS لسه مابدأتش، والتطبيق مش على آب ستور. لحد ما تنزل، افتح رع شات من سفاري وحفظه على الشاشة الرئيسية — بيشتغل كامل.</p>
+        <p>نسخة الآيفون لسه بتتجهّز. لحد ما تنزل، افتح رع شات من سفاري وحفظه على الشاشة الرئيسية — بيشتغل كامل.</p>
         <span class="btn btn-off" aria-disabled="true">آب ستور — قريبًا</span>
       </div>
       <div class="dlcard">
-        <h3>جوجل بلاي <span class="pill pill-soon">قريبًا</span></h3>
-        <p>النشر على بلاي محتاج نسخة إصدار موقّعة ومراجعة المتجر. لما تنزل، التحديثات هتبقى تلقائية.</p>
-        <span class="btn btn-off" aria-disabled="true">جوجل بلاي — قريبًا</span>
+        <h3>أندرويد (APK) <span class="pill pill-soon">للتجربة بس</span></h3>
+        <p>ملف تجربة موقّع بمفتاح تطوير — مش نسخة المتجر. لو عايز التطبيق عادي، نزّله من جوجل بلاي فوق؛ ده للتجربة أو لجهاز مفيهوش بلاي.</p>
+        <ol><li>نزّل الملف من الزرار تحت.</li><li>وافق على «السماح بالتثبيت من هذا المصدر» لما الجهاز يسأل.</li><li>التحديثات مش تلقائية هنا — كل نسخة جديدة بتتنزّل وتتثبّت بإيدك.</li></ol>
+        <a class="btn btn-line" href="https://github.com/Dabouelmagd/raachat-new/releases/latest/download/raachat.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل ملف APK</a>
       </div>
     </div>
   </div>
@@ -583,10 +585,10 @@
     <p class="lede">Messages, voice and video calls, groups and channels, audio rooms, stories and polls — with pharaonic stickers drawn for it.<br>
       <b>An Egyptian identity that carries the heritage of the past and the technology of the future.</b></p>
     <div class="ctas">
-      <a class="btn btn-main" href="https://app.raachateg.com">Open in your browser</a>
-      <a class="btn btn-line" href="#download">Get the Android build</a>
+      <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>Get it on Google Play</a>
+      <a class="btn btn-line" href="https://app.raachateg.com">Open in your browser</a>
     </div>
-    <p class="hint">Nothing to install — it opens in the browser, and you can add it to your home screen. The app's own interface is in Arabic.</p>
+    <p class="hint">On Google Play, and it also opens in the browser on any device with nothing to install. The app's own interface is in Arabic.</p>
   </div>
 </div>
 
@@ -644,7 +646,7 @@
       <ul>
         <li><span class="tag">SOON</span><span><b>Wallet and bill payments:</b> the screen exists and top-up is closed until we connect a licensed payment partner. The app itself says "soon", so nobody walks through the flow and gets turned away at the last step.</span></li>
         <li><span class="tag">SOON</span><span><b>Sign-up by mobile number:</b> registration is <b>by email</b> for now; SMS needs a contract with an Egyptian aggregator.</span></li>
-        <li><span class="tag">SOON</span><span><b>App stores:</b> not published on Google Play or the App Store yet, and the iOS build has not started.</span></li>
+        <li><span class="tag">SOON</span><span><b>The iPhone build:</b> still being prepared. The app is on <b>Google Play</b> today, and in the browser on any device.</span></li>
         <li><span class="tag">SOON</span><span><b>Full sentence translation:</b> the phrase dictionary works; machine translation is not switched on yet.</span></li>
       </ul>
     </div>
@@ -734,29 +736,29 @@
 <section id="download-en">
   <div class="wrap">
     <div class="kicker">DOWNLOAD</div>
-    <h2>Use it in the browser, or take the Android build</h2>
-    <p class="sub">The app is not on the stores yet — so here is exactly what is available today and what is still coming.</p>
+    <h2>Get it on Google Play, or run it in the browser</h2>
+    <p class="sub">The app is on Google Play and in the browser — below is exactly what is available today and what is still coming.</p>
     <div class="dl g2 grid">
       <div class="dlcard live">
-        <h3>In the browser <span class="pill pill-live">Available now</span></h3>
-        <p>The fastest route, and it works on Android, iPhone and desktop. Add it to your home screen and it opens with its own icon like any app.</p>
-        <a class="btn btn-main" href="https://app.raachateg.com">Open Raa Chat</a>
+        <h3>Google Play <span class="pill pill-live">Available now</span></h3>
+        <p>The official store release — one tap to install, and updates reach you automatically with nothing to do.</p>
+        <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>Get it on Google Play</a>
       </div>
-      <div class="dlcard">
-        <h3>Android (APK) <span class="pill pill-soon">Test build</span></h3>
-        <p>A test build signed with a development key — not a store release. Android will ask you to allow installation from this source, which is normal for any file outside the store.</p>
-        <ol><li>Download the file from the button below.</li><li>Allow installation from this source when the phone asks.</li><li>Updates are not automatic here — each new build is downloaded and installed by hand.</li></ol>
-        <a class="btn btn-line" href="https://github.com/Dabouelmagd/raachat-new/releases/latest/download/raachat.apk">Download the APK</a>
+      <div class="dlcard live">
+        <h3>In the browser <span class="pill pill-live">Available now</span></h3>
+        <p>Nothing to install at all, and it works on Android, iPhone and desktop. Add it to your home screen and it opens with its own icon like any app.</p>
+        <a class="btn btn-line" href="https://app.raachateg.com">Open Raa Chat</a>
       </div>
       <div class="dlcard">
         <h3>iPhone and iPad <span class="pill pill-soon">Soon</span></h3>
-        <p>The iOS build has not started and the app is not on the App Store. Until it is, open Raa Chat in Safari and add it to your home screen — it works in full.</p>
+        <p>The iPhone build is still being prepared. Until it lands, open Raa Chat in Safari and add it to your home screen — it works in full.</p>
         <span class="btn btn-off" aria-disabled="true">App Store — soon</span>
       </div>
       <div class="dlcard">
-        <h3>Google Play <span class="pill pill-soon">Soon</span></h3>
-        <p>Publishing on Play needs a signed release build and store review. Once it is there, updates become automatic.</p>
-        <span class="btn btn-off" aria-disabled="true">Google Play — soon</span>
+        <h3>Android (APK) <span class="pill pill-soon">Testing only</span></h3>
+        <p>A test file signed with a development key — not the store release. For the normal app, take it from Google Play above; this is for testing, or for a device without Play.</p>
+        <ol><li>Download the file from the button below.</li><li>Allow installation from this source when the phone asks.</li><li>Updates are not automatic here — each new build is downloaded and installed by hand.</li></ol>
+        <a class="btn btn-line" href="https://github.com/Dabouelmagd/raachat-new/releases/latest/download/raachat.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>Download the APK</a>
       </div>
     </div>
   </div>
