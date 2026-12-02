@@ -48,6 +48,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # 🔴 كاش تبعيات جريدل: من غيره كل تشغيلة بتنزّل **كل** التبعيات من
+          # Maven Central من أول وجديد — وده اللي خلّى بناءين ورا بعض يسقطوا
+          # في ٢ ديسمبر ٢٠٢٦ بـ429 لما ضغط المستودع زاد. وبالكاش أغلب
+          # البناءات مابتلمسش المستودع أصلًا، فالعطل يبقى نادرًا بدل ما يكون
+          # قاطعًا، والبناء بيبقى أسرع كمان.
+          cache: gradle
 
       # ── إشعارات FCM: ملف إعداد Firebase ─────────────────────────────────
       # 🔴 الخطوة دي **قبل بناء الواجهة** عن قصد: هي اللي بتقرر `VITE_NATIVE_PUSH`،
@@ -140,7 +146,7 @@ jobs:
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          bash "$GITHUB_WORKSPACE/scripts/gradle-retry.sh" assembleDebug
 
       # فحص إيجابي: الملف موجود وحجمه معقول (أقل من ميجا = بناء فاضي)
       - name: فحص الناتج
@@ -267,7 +273,7 @@ jobs:
           echo "KEY-OK"
           export ANDROID_KEYSTORE_PATH="$KS"
           chmod +x gradlew
-          ./gradlew bundleRelease --no-daemon
+          bash "$GITHUB_WORKSPACE/scripts/gradle-retry.sh" bundleRelease
 
       - name: فحص الـ AAB
         if: inputs.aab

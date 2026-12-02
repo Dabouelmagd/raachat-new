@@ -552,7 +552,13 @@ describe("حزمة جوجل بلاي", () => {
     const from = s.indexOf("بناء AAB");
     expect(from).toBeGreaterThan(-1);
     const step = s.slice(from);
-    const gradle = step.indexOf("gradlew bundleRelease");
+    // النداء بقى عبر `gradle-retry.sh` من ٢ ديسمبر ٢٠٢٦ — والمقصود هو **موضع
+    // نداء جريدل** أيًّا كان شكله، فالفحص على الاتنين عشان الحارس مايعميش لو
+    // الشكل اتغيّر تاني.
+    const gradle = Math.max(
+      step.indexOf("gradle-retry.sh"),
+      step.indexOf("gradlew bundleRelease"),
+    );
     expect(gradle, "مفيش نداء جريدل في الخطوة").toBeGreaterThan(-1);
     const pre = step.slice(0, gradle);
     // الفحوص لازم تبقى **قبل** جريدل، وإلا بتفحص بعد ما العطل حصل.
@@ -784,5 +790,101 @@ describe("إشعارات الـAPK", () => {
     // ومشروط بالعلم: بناء بلا Secret مالوش ملف، وده حالة صالحة مش فشل.
     const near = s.slice(check - 260, check);
     expect(near, "الفحص لازم يبقى مشروطًا بـVITE_NATIVE_PUSH").toMatch(/VITE_NATIVE_PUSH/);
+  });
+});
+
+/**
+ * مرونة جريدل على عطل المستودع.
+ *
+ * السبب (٢ ديسمبر ٢٠٢٦): بناءان ورا بعض سقطوا بـ`429 Too Many Requests` من
+ * `repo.maven.apache.org` — ضغط على Maven Central من رنرات جيتهاب، **مالوش أي
+ * علاقة بكودنا**. والعلاج طبقتان: كاش التبعيات (فأغلب البناءات ماتلمسش
+ * المستودع)، وإعادة محاولة على العابر وحده (فبناء بعد تغيير ملفات جريدل
+ * مايقعش على ضغطة لحظية).
+ *
+ * 🔴 والحكم هنا على **سلوك السكربت** مش على شكل نصّه: السؤال الحقيقي هو «هل
+ * بيعيد على العابر ومابيعيدش على الفشل الحقيقي؟» — وحارس نصّي بيلاقي كلمة
+ * `429` في الملف ويعدّي حتى لو المنطق مقلوب.
+ */
+describe("مرونة بناء جريدل على عطل المستودع", () => {
+  const SCRIPT = path.join(ROOT, "scripts/gradle-retry.sh");
+
+  /** بيشغّل السكربت في مجلد مؤقت بـ`gradlew` وهمي بيعدّ محاولاته و`sleep` بيسجّل. */
+  function run(failOutput: string, failTimes: number) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gradle-retry-"));
+    const bin = path.join(dir, "bin");
+    fs.mkdirSync(bin);
+    fs.writeFileSync(
+      path.join(dir, "gradlew"),
+      `#!/bin/sh\n` +
+        `n=$(cat "$PWD/attempts" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$PWD/attempts"\n` +
+        `if [ "$n" -le ${failTimes} ]; then echo ${JSON.stringify(failOutput)}; exit 1; fi\n` +
+        `echo "BUILD SUCCESSFUL"\n`,
+      { mode: 0o755 },
+    );
+    // بديل `sleep` عشان الاختبار مايستناش دقايق حقيقية — وبيسجّل كل انتظار،
+    // فالحكم على **قد إيه استنى** مش على وجود كلمة في النصّ.
+    fs.writeFileSync(path.join(bin, "sleep"), `#!/bin/sh\necho "$1" >> "${dir}/slept"\n`, {
+      mode: 0o755,
+    });
+    const r = spawnSync("bash", [SCRIPT, "assembleDebug"], {
+      cwd: dir,
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: dir },
+    });
+    const f = (name: string) => path.join(dir, name);
+    return {
+      status: r.status,
+      out: `${r.stdout}${r.stderr}`,
+      attempts: Number(fs.readFileSync(f("attempts"), "utf8").trim()),
+      slept: fs.existsSync(f("slept"))
+        ? fs.readFileSync(f("slept"), "utf8").trim().split("\n").map(Number)
+        : [],
+    };
+  }
+
+  const R429 = "> Could not GET '…'. Received status code 429 from server: Too Many Requests";
+
+  it("بيعيد المحاولة على 429 وبينجح", () => {
+    const r = run(R429, 2);
+    expect(r.status, r.out).toBe(0);
+    expect(r.attempts, "لازم يوصل للمحاولة التالتة").toBe(3);
+    expect(r.slept, "تراجع زمني متصاعد بين المحاولات").toEqual([60, 120]);
+  });
+
+  /** 🔴 الحارس الحقيقي: فشل بناء عادي **مايتعادش** — وإلا بنخفي سببه ٣ مرات. */
+  it("مابيعيدش على فشل حقيقي في البناء", () => {
+    const r = run("e: file.kt:12 Unresolved reference: foo", 99);
+    expect(r.status, "لازم يفشل").not.toBe(0);
+    expect(r.attempts, "محاولة واحدة بس على فشل مش عابر").toBe(1);
+    expect(r.slept).toEqual([]);
+  });
+
+  /** 403 فشل تصريح مش ضغط — إعادته بتضيّع وقت بلا أمل. */
+  it("مابيعيدش على 403", () => {
+    const r = run("Received status code 403 from server: Forbidden", 99);
+    expect(r.status).not.toBe(0);
+    expect(r.attempts).toBe(1);
+  });
+
+  /** ومابيبلعش الفشل: عابر مستمر لازم يخرج بغير صفر بعد ما المحاولات تخلص. */
+  it("بيفشل بعد ما المحاولات تخلص", () => {
+    const r = run(R429, 99);
+    expect(r.status).not.toBe(0);
+    expect(r.attempts).toBe(3);
+    expect(r.out, "اللوج لازم يتطبع عشان السبب يبان").toContain("429");
+  });
+
+  it("الوظيفة بتكاشّ تبعيات جريدل وبتمرّ على السكربت", () => {
+    const s = read(".github/workflows/android.yml");
+    expect(s, "بلا كاش كل تشغيلة بتنزّل كل حاجة من Maven Central").toMatch(
+      /cache:\s*gradle/,
+    );
+    const code = s.replace(/^\s*#.*$/gm, "");
+    expect(
+      code,
+      "مفيش نداء جريدل مباشر — كله يمرّ على السكربت وإلا نرجع نسقط على أول ضغطة",
+    ).not.toMatch(/\.\/gradlew\s+\w/);
+    expect(code.match(/gradle-retry\.sh/g) ?? [], "الـAPK والـAAB الاتنين").toHaveLength(2);
   });
 });
