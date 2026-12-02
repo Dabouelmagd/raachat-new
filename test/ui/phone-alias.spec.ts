@@ -19,7 +19,7 @@ const open = async (page: import("@playwright/test").Page) => {
 
 test("شاشة الدخول: اختيار الرقم بيقول إن الكود على الإيميل مش رسالة نصية", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: /دخول بكود لمرة واحدة/ }).click();
+  // المسار الافتراضي بقى الدخول بكود (٢ ديسمبر ٢٠٢٦) — فاختيار القناة من أول شاشة
   await page.getByRole("button", { name: /^الهاتف$/ }).click();
   const note = page.locator('[role="status"]').filter({ hasText: /البريد الإلكتروني المربوط بالرقم/ });
   await expect(note, "لازم يعرف إن الكود على الإيميل قبل ما يستنى").toBeVisible();
@@ -29,7 +29,7 @@ test("شاشة الدخول: اختيار الرقم بيقول إن الكود 
 
 test("وما بيقولش كده لما يختار البريد الإلكتروني", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: /دخول بكود لمرة واحدة/ }).click();
+  // المسار الافتراضي بقى الدخول بكود (٢ ديسمبر ٢٠٢٦) — فاختيار القناة من أول شاشة
   await page.getByRole("button", { name: /^البريد الإلكتروني$/ }).click();
   await expect(page.locator('[role="status"]').filter({ hasText: /المربوط بالرقم/ })).toHaveCount(0);
 });

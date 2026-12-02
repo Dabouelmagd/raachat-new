@@ -9,10 +9,24 @@ export const API_ON = API_URL !== "";
 
 export interface SessionData { access: string; refresh: string; meId: string }
 const KEY = "rachat-session";
+/**
+ * «تذكّرني» — بيحدّد **مكان** تخزين الجلسة، مش هل بتتخزّن ولا لأ:
+ * - مفعّل (الافتراضي) → `localStorage`: الجلسة بتفضل بعد ما التطبيق يتقفل.
+ * - مقفول → `sessionStorage`: بتتمسح أول ما التبويب/التطبيق يتقفل — للموبايل المشترك.
+ *
+ * 🔴 قبل كده كانت الجلسة بتتحفظ في `localStorage` **دايمًا وبلا خيار**، يعني أي حد
+ * يدخل من موبايل حد تاني بيفضل داخلًا عليه للأبد. والمفتاح ده (التفضيل نفسه) بيفضل
+ * في `localStorage` عشان الخانة تفتكر حالتها — وهو مش بيانات حسّاسة.
+ */
+const REMEMBER_KEY = "rachat-remember";
+
+let remember = true;
+try { remember = localStorage.getItem(REMEMBER_KEY) !== "0"; } catch { /* التخزين غير متاح */ }
 
 let session: SessionData | null = null;
 try {
-  const raw = localStorage.getItem(KEY);
+  // بنقرا من الاتنين: اللي اختار «متفكرنيش» جلسته في sessionStorage
+  const raw = localStorage.getItem(KEY) ?? sessionStorage.getItem(KEY);
   if (raw) session = JSON.parse(raw);
 } catch {
   /* التخزين غير متاح */
@@ -20,11 +34,25 @@ try {
 const subs = new Set<() => void>();
 
 export const getSession = () => session;
+export const getRemember = () => remember;
+/**
+ * بيغيّر التفضيل **وبينقل الجلسة الحالية للمخزن الصح فورًا**.
+ * 🔴 من غير النقل ده، اللي يقفل «تذكّرني» بعد ما يدخل تفضل جلسته متخزّنة في
+ * `localStorage` — يعني الخانة بتقول حاجة والتطبيق بيعمل عكسها في سكوت.
+ */
+export function setRemember(on: boolean) {
+  remember = on;
+  try { localStorage.setItem(REMEMBER_KEY, on ? "1" : "0"); } catch { /* تجاهل */ }
+  if (session) setSession(session);
+}
+
 export function setSession(s: SessionData | null) {
   session = s;
   try {
-    if (s) localStorage.setItem(KEY, JSON.stringify(s));
-    else localStorage.removeItem(KEY);
+    // بنفضّي الاتنين الأول عشان مايبقاش فيه نسختين لو التفضيل اتغيّر
+    localStorage.removeItem(KEY);
+    sessionStorage.removeItem(KEY);
+    if (s) (remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(s));
   } catch {
     /* تجاهل */
   }
@@ -106,9 +134,12 @@ export async function ensureUploaded(url: string | undefined, name: string): Pro
 export async function requestOtp(channel: "phone" | "email", target: string) {
   await api("/auth/otp/request", { body: { channel, target }, auth: false });
 }
-/** `birthDate` بيتبعت **بس** لو الكود ده هيعمل حساب جديد (التطبيق ١٨+). */
-export async function verifyOtp(channel: "phone" | "email", target: string, code: string, birthDate?: string) {
-  const j = await api<{ accessToken: string; refreshToken: string; user: { id: string } }>("/auth/otp/verify", { body: { channel, target, code, ...(birthDate ? { birthDate } : {}) }, auth: false });
+/**
+ * `birthDate` و`name` بيتبعتوا **بس** لو الكود ده هيعمل حساب جديد (التطبيق ١٨+).
+ * والاسم اختياري حتى وقتها — من غيره السيرفر بيشتقّه من الإيميل.
+ */
+export async function verifyOtp(channel: "phone" | "email", target: string, code: string, birthDate?: string, name?: string) {
+  const j = await api<{ accessToken: string; refreshToken: string; user: { id: string } }>("/auth/otp/verify", { body: { channel, target, code, ...(birthDate ? { birthDate } : {}), ...(name ? { name } : {}) }, auth: false });
   setSession({ access: j.accessToken, refresh: j.refreshToken, meId: j.user.id });
   return j.user;
 }

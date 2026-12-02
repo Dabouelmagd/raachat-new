@@ -15,9 +15,10 @@ const open = async (page: import("@playwright/test").Page) => {
   (page as typeof page & { rcErrors?: string[] }).rcErrors = errors;
   await page.goto("file://" + DIST);
   // «نسيت كلمة السر» هو المسار اللي مابيأكّدش تلقائي، فالخانات تفضل بانة للفحص
+  await page.getByRole("button", { name: /^عندي كلمة سر$|^I have a password$/ }).click();
   await page.getByRole("button", { name: /^نسيت كلمة السر؟$|^Forgot password\?$/ }).click();
   await page.getByLabel(/^البريد الإلكتروني$|^Email$/, { exact: false }).first().fill("dalia@example.com");
-  await page.getByRole("button", { name: /^أرسِل لي الكود$|^Send me the code$/ }).click();
+  await page.getByRole("button", { name: /^ابعتلي الكود$|^Send me the code$/ }).click();
   await expect(page.getByLabel(/خانة ١|Digit 1/)).toBeVisible();
 };
 
@@ -135,9 +136,10 @@ test("خانة الكود الأولى بتتركّز من غير أي مؤقّ�
   await page.clock.install({ time: T });
   await page.clock.pauseAt(T);
   await page.goto("file://" + DIST);
+  await page.getByRole("button", { name: /^عندي كلمة سر$|^I have a password$/ }).click();
   await page.getByRole("button", { name: /^نسيت كلمة السر؟$|^Forgot password\?$/ }).click();
   await page.getByLabel(/^البريد الإلكتروني$|^Email$/, { exact: false }).first().fill("dalia@example.com");
-  await page.getByRole("button", { name: /^أرسِل لي الكود$|^Send me the code$/ }).click();
+  await page.getByRole("button", { name: /^ابعتلي الكود$|^Send me the code$/ }).click();
 
   const b = boxes(page);
   await expect(b[0]!).toBeVisible();

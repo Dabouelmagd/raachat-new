@@ -2,9 +2,17 @@ import { expect, test } from "@playwright/test";
 import { DIST, requireBuild } from "../helpers";
 
 /**
- * شاشة الدخول. قبل ١٢ أكتوبر كانت **كود لمرة واحدة وبس**: مفيش كلمة سر، ومفيش
- * تسجيل باسم (أول كود ناجح كان بيعمل حساب باسم مولّد زي «مستخدم ٩١١١»)، والمستخدم
- * المسجّل كان لازم يستنى كود كل مرة يدخل.
+ * شاشة الدخول.
+ *
+ * التاريخ: قبل ١٢ أكتوبر كانت **كود لمرة واحدة وبس** (ومفيش تسجيل باسم). من ١٢
+ * أكتوبر بقى الافتراضي **كلمة سر**. ومن ٢ ديسمبر ٢٠٢٦ رجع **الكود** هو الافتراضي
+ * بطلب داليا («التسجيل أسهل وأسرع وأوضح») — والفرق عن نسخة ما قبل أكتوبر إن مسار
+ * الكود الواحد بقى بيدخل **وبيعمل حساب** (اسم وتاريخ ميلاد في نفس الخطوة)، وكلمة
+ * السر بقت اختيارية لمن يريدها.
+ *
+ * 🔴 والتعديلات في الملف ده **مقصودة مش إصلاح اختبار ساقط**: أسماء الاختبارات
+ * القديمة كانت بتوثّق «الافتراضي كلمة سر»، ولو اتسابت كانت هتحمي السلوك القديم
+ * (درس ٢٦ أكتوبر: الاختبار اللي بيوثّق سلوكًا غلط بيحميه).
  *
  * ملحوظة: البناء هنا هو بناء الديمو (مفيش سيرفر)، فاللي بيتفحص هو **الشاشة
  * نفسها**: المسارات موجودة، وقواعد الإدخال شغّالة قبل أي نداء. التحقّق من
@@ -16,33 +24,72 @@ const open = async (page: import("@playwright/test").Page) => {
 };
 const btn = (page: import("@playwright/test").Page, name: RegExp) => page.getByRole("button", { name });
 
-test("الافتراضي دخول بإيميل وكلمة سر — مش كود", async ({ page }) => {
+test("الافتراضي الدخول بكود على البريد — ومفيش خانة كلمة سر أصلًا", async ({ page }) => {
   await open(page);
-  await expect(page.getByRole("heading", { name: /^تسجيل الدخول$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^الدخول أو إنشاء حساب$/ })).toBeVisible();
   await expect(page.getByLabel("البريد الإلكتروني")).toBeVisible();
-  await expect(page.getByLabel("كلمة السر", { exact: true })).toBeVisible();
-  await expect(btn(page, /^دخول$/)).toBeVisible();
-  // ومسار الكود فاضل متاح للحسابات القديمة ودخول الرقم
-  await expect(btn(page, /دخول بكود لمرة واحدة/)).toBeVisible();
+  // 🔴 ده بيت القصيد: خانة كلمة السر **مش موجودة** في المسار الافتراضي، فمستحيل
+  // المستخدم يقع في «الإيميل أو كلمة السر غلط» وهو أصلًا مالوش كلمة سر.
+  await expect(page.getByLabel("كلمة السر", { exact: true })).toHaveCount(0);
+  await expect(btn(page, /^ابعتلي الكود$/)).toBeVisible();
+  // ومسار كلمة السر فاضل متاح للي عاملها
+  await expect(btn(page, /^عندي كلمة سر$/)).toBeVisible();
 });
 
-test("زرار الدخول مقفول لحد ما البريد الإلكتروني وكلمة السر يتكتبوا", async ({ page }) => {
+test("إرشاد الخطوة ظاهر من أول شاشة وبيتغيّر مع كل مسار", async ({ page }) => {
   await open(page);
+  const hint = page.locator('[role="status"]').first();
+  await expect(hint).toContainText(/ابعتلي الكود/);
+  await btn(page, /^عندي كلمة سر$/).click();
+  await expect(hint).toContainText(/كلمة السر اللي عملتها بنفسك/);
+  await btn(page, /^حساب جديد بكلمة سر$/).click();
+  await expect(hint).toContainText(/كود تأكيد مرة واحدة/);
+});
+
+test("«تذكّرني» موجود ومفعّل افتراضيًا، وقفله بيقول إيه اللي هيحصل", async ({ page }) => {
+  await open(page);
+  const box = page.getByRole("checkbox", { name: /تذكّرني|Remember me/ });
+  await expect(box).toBeChecked();
+  await expect(page.getByText(/تفضل داخلًا على الجهاز ده/)).toBeVisible();
+  await box.uncheck();
+  await expect(page.getByText(/هتخرج أول ما تقفل التطبيق/)).toBeVisible();
+  // 🔴 والخانة لازم تكون **عملت حاجة** فعلًا: التفضيل اتكتب في التخزين، مش حالة
+  // في الذاكرة بتضيع. خانة بتتحرك وماتغيّرش حاجة أسوأ من غيابها.
+  const stored = await page.evaluate(() => { try { return localStorage.getItem("rachat-remember"); } catch { return "no-storage"; } });
+  expect(stored === "0" || stored === "no-storage", `التفضيل المتوقّع "0" — اللي اتقرا: ${stored}`).toBe(true);
+  await box.check();
+  const back = await page.evaluate(() => { try { return localStorage.getItem("rachat-remember"); } catch { return "no-storage"; } });
+  expect(back === "1" || back === "no-storage").toBe(true);
+});
+
+test("زرار الكود مقفول لحد ما البريد الإلكتروني يتكتب صح", async ({ page }) => {
+  await open(page);
+  const send = btn(page, /^ابعتلي الكود$/);
+  await expect(send).toBeDisabled();
+  await page.getByLabel("البريد الإلكتروني").fill("dalia@");
+  await expect(send).toBeDisabled(); // إيميل ناقص مايعدّيش
+  await page.getByLabel("البريد الإلكتروني").fill("dalia@example.com");
+  await expect(send).toBeEnabled();
+});
+
+test("زرار الدخول بكلمة السر مقفول لحد ما الاتنين يتكتبوا", async ({ page }) => {
+  await open(page);
+  await btn(page, /^عندي كلمة سر$/).click();
   const send = btn(page, /^دخول$/);
   await expect(send).toBeDisabled();
   await page.getByLabel("البريد الإلكتروني").fill("dalia@example.com");
-  await expect(send).toBeDisabled(); // البريد الإلكتروني لوحده ميكروفونفيش
+  await expect(send).toBeDisabled(); // البريد الإلكتروني لوحده مايكفيش
   await page.getByLabel("كلمة السر", { exact: true }).fill("كلمة-سر");
   await expect(send).toBeEnabled();
 });
 
 test("الحساب الجديد بياخد اسم، وكلمة السر أقل من ٨ حروف مش مقبولة", async ({ page }) => {
   await open(page);
-  await btn(page, /^حساب جديد$/).click();
-  await expect(page.getByRole("heading", { name: /^حساب جديد$/ })).toBeVisible();
+  await btn(page, /^حساب جديد بكلمة سر$/).click();
+  await expect(page.getByRole("heading", { name: /^حساب جديد بكلمة سرّ$/ })).toBeVisible();
   const name = page.getByLabel("الاسم");
   await expect(name).toBeVisible(); // الاسم كان مفقود تمامًا قبل كده
-  const send = btn(page, /أرسِل لي كود التأكيد/);
+  const send = btn(page, /ابعتلي كود التأكيد/);
   await name.fill("داليا");
   await page.getByLabel("البريد الإلكتروني").fill("dalia@example.com");
   await page.getByLabel("كلمة السر", { exact: true }).fill("1234567");
@@ -68,8 +115,8 @@ const adultDate = () => dobFor(30);
 
 test("رع شات ١٨+: تاريخ الميلاد مطلوب، والأقل من ١٨ مابيقدرش يكمّل", async ({ page }) => {
   await open(page);
-  await btn(page, /^حساب جديد$/).click();
-  const send = btn(page, /أرسِل لي كود التأكيد/);
+  await btn(page, /^حساب جديد بكلمة سر$/).click();
+  const send = btn(page, /ابعتلي كود التأكيد/);
   await page.getByLabel("الاسم").fill("داليا");
   await page.getByLabel("البريد الإلكتروني").fill("dalia@example.com");
   await page.getByLabel("كلمة السر", { exact: true }).fill("كلمة-سر-كفاية");
@@ -92,6 +139,7 @@ test("رع شات ١٨+: تاريخ الميلاد مطلوب، والأقل م�
 
 test("إظهار/إخفاء كلمة السر", async ({ page }) => {
   await open(page);
+  await btn(page, /^عندي كلمة سر$/).click();
   const pass = page.getByLabel("كلمة السر", { exact: true });
   await pass.fill("كلمة-سر");
   await expect(pass).toHaveAttribute("type", "password");
@@ -103,10 +151,11 @@ test("إظهار/إخفاء كلمة السر", async ({ page }) => {
 
 test("نسيت كلمة السر: إيميل → كود + كلمة سر جديدة", async ({ page }) => {
   await open(page);
+  await btn(page, /^عندي كلمة سر$/).click();
   await btn(page, /^نسيت كلمة السر؟$/).click();
   await expect(page.getByRole("heading", { name: /^نسيت كلمة السر$/ })).toBeVisible();
   await page.getByLabel("البريد الإلكتروني").fill("dalia@example.com");
-  await btn(page, /^أرسِل لي الكود$/).click();
+  await btn(page, /^ابعتلي الكود$/).click();
   // خطوة الكود: ٦ خانات + كلمة السر الجديدة، والتأكيد مش تلقائي عشان الكلمة لازم تتكتب
   await expect(page.getByLabel(/^خانة ١$/)).toBeVisible();
   const newPass = page.getByLabel("كلمة السر الجديدة", { exact: true });
@@ -119,13 +168,14 @@ test("نسيت كلمة السر: إيميل → كود + كلمة سر جديد
   await expect(set).toBeEnabled();
 });
 
-test("التنقّل بين دخول وحساب جديد والرجوع", async ({ page }) => {
+test("التنقّل بين المسارات التلاتة والرجوع للافتراضي", async ({ page }) => {
   await open(page);
-  await btn(page, /^حساب جديد$/).click();
-  await btn(page, /لديّ حساب — دخول/).click();
-  await expect(page.getByRole("heading", { name: /^تسجيل الدخول$/ })).toBeVisible();
-  await btn(page, /دخول بكود لمرة واحدة/).click();
-  await expect(page.getByRole("heading", { name: /^دخول بكود لمرة واحدة$/ })).toBeVisible();
+  await btn(page, /^حساب جديد بكلمة سر$/).click();
+  await btn(page, /^عندي كلمة سر$/).click();
+  await expect(page.getByRole("heading", { name: /^الدخول بكلمة السرّ$/ })).toBeVisible();
+  // والرجوع للمسار الافتراضي من زرار واضح مش لينك رمادي
+  await btn(page, /^الدخول بكود على البريد$/).click();
+  await expect(page.getByRole("heading", { name: /^الدخول أو إنشاء حساب$/ })).toBeVisible();
   await expect(btn(page, /^الهاتف$/)).toBeVisible(); // دخول الرقم لسه هنا
   await expect(btn(page, /^البريد الإلكتروني$/)).toBeVisible();
 });

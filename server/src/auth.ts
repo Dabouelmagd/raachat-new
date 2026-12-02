@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import type { Ctx } from "./context.js";
 import { assertSignupAge } from "./lib/age.js";
+import { assertDisplayName, nameFromEmail } from "./lib/displayName.js";
 import { HttpError, unauthorized } from "./lib/errors.js";
 import { getSettings } from "./lib/settings.js";
 import { hashPassword, verifyPassword, wastePasswordTime } from "./lib/password.js";
@@ -152,7 +153,7 @@ export async function consumeOtp(ctx: Ctx, channel: "phone" | "email", rawTarget
 
 export async function verifyOtp(
   ctx: Ctx, channel: "phone" | "email", rawTarget: string, code: string, device: string,
-  birthDate?: unknown,
+  birthDate?: unknown, name?: unknown,
 ) {
   // 🔴 الدخول بالرقم: الكود متخزّن على **إيميل الحساب** مش على الرقم (شوفي
   // `resolveOtpDelivery`)، و**الرقم مابيقدرش يعمل حسابًا** — ودي اللي بتقفل مصدر
@@ -179,10 +180,14 @@ export async function verifyOtp(
     // يكتبه ويبعت نفس الكود تاني. والحساب **الموجود** مابيتسألش (الحسابات القديمة
     // مالهاش تاريخ ميلاد ودخولها مابيتأثرش).
     const birth = assertSignupAge(birthDate);
+    // الاسم اختياري هنا. والحارس **قبل** `burnOtp` زي تاريخ الميلاد بالظبط: اسم
+    // مرفوض (قصير أو فيه كلمة ممنوعة) مايضيّعش الكود — المستخدم يصلّحه ويبعت
+    // نفس الكود تاني. ومن غير اسم بنشتقّه من الإيميل (احتياطي، شوفي `nameFromEmail`).
+    const display = name === undefined || name === null || name === "" ? nameFromEmail(target) : assertDisplayName(ctx, name);
     await burnOtp(ctx, otpId);
     // الإيميل وحده هو اللي بيعمل حسابًا جديدًا — الرقم رجع فوق قبل ما يوصل هنا.
     user = await ctx.db.user.create({
-      data: { email: target, name: target.split("@")[0], birthDate: birth, wallet: { create: {} } },
+      data: { email: target, name: display, birthDate: birth, wallet: { create: {} } },
     });
   } else {
     await burnOtp(ctx, otpId);
@@ -203,8 +208,10 @@ export async function registerWithPassword(
 ) {
   const target = normalizeTarget("email", p.target);
   if (!validTarget("email", target)) throw new HttpError(400, "invalid_target", "إيميل غير صحيح");
-  const name = p.name.trim();
-  if (name.length < 2) throw new HttpError(400, "invalid_name", "اكتب اسمك");
+  // 🔴 الاسم بيمرّ على فلتر المحتوى زي `PATCH /me` بالظبط — كان الفحص هنا على
+  // الطول بس، يعني اسم فيه كلمة ممنوعة بيعدّي وقت التسجيل ويتعرض لكل الناس،
+  // وبعدين صاحبه مايقدرش يعدّله لأن `PATCH /me` بيرفضه. مصدر واحد دلوقتي.
+  const name = assertDisplayName(ctx, p.name);
   // رع شات ١٨+: الحارس قبل أي كتابة وقبل استهلاك الكود
   const birth = assertSignupAge(p.birthDate);
   // الهاش قبل استهلاك الكود: لو كلمة السر مرفوضة، الكود يفضل صالح ومايضيعش على المستخدم

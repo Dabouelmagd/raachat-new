@@ -3,6 +3,7 @@ import { expectNoPageErrors, requireBuild, DIST } from "../helpers";
 
 /**
  * شاشة الدخول بتسأل السيرفر إيه القنوات المتاحة (`GET /auth/channels`).
+ * والمسار الافتراضي نفسه بقى الدخول بكود، فاختيار القناة بيبان من أول شاشة.
  *
  * **بناء الديمو مابيعملش نداءات شبكة**، فالاختبار هنا بيفحص الحالة الافتراضية:
  * الخيارين شغّالين والتنبيه مش ظاهر. قفل الخيار نفسه متفحوص على السيرفر في
@@ -16,7 +17,7 @@ test("في وضع الديمو: الهاتف والبريد الإلكتروني
   (page as typeof page & { rcErrors?: string[] }).rcErrors = errors;
   await page.goto("file://" + DIST);
 
-  await page.getByRole("button", { name: /دخول بكود لمرة واحدة|one-time code/ }).click();
+  // المسار الافتراضي بقى الدخول بكود (٢ ديسمبر ٢٠٢٦) — فمفيش خطوة تنقّل قبل الفحص
   const phone = page.getByRole("button", { name: /^الهاتف$|^Phone$/ });
   await expect(phone).toBeEnabled();
   await expect(page.getByRole("button", { name: /^البريد الإلكتروني$|^Email$/ })).toBeEnabled();

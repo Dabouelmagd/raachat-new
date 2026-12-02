@@ -29,8 +29,10 @@ export function authRoutes(ctx: Ctx) {
   }));
   r.post("/auth/otp/verify", wrap(async (req, res) => {
     // birthDate مطلوب **بس** لو الكود ده هيعمل حساب جديد (رع شات ١٨+) — الحارس في verifyOtp
-    const b = z.object({ channel: Chan, target: z.string().min(3).max(200), code: z.string().regex(/^\d{6}$/), birthDate: z.string().max(40).optional() }).parse(req.body);
-    const s = await verifyOtp(ctx, b.channel, b.target, b.code, String(req.headers["user-agent"] ?? ""), b.birthDate);
+    // name اختياري وبيتستخدم **بس** لو الكود ده هيعمل حساب جديد — الحساب الموجود
+    // اسمه مابيتغيّرش من مسار الدخول (التعديل من `PATCH /me` وحده).
+    const b = z.object({ channel: Chan, target: z.string().min(3).max(200), code: z.string().regex(/^\d{6}$/), birthDate: z.string().max(40).optional(), name: z.string().max(60).optional() }).parse(req.body);
+    const s = await verifyOtp(ctx, b.channel, b.target, b.code, String(req.headers["user-agent"] ?? ""), b.birthDate, b.name);
     res.json({ accessToken: s.accessToken, refreshToken: s.refreshToken, user: meUser(s.user) });
   }));
   const Password = z.string().min(8).max(200);

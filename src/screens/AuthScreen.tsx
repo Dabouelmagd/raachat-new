@@ -5,18 +5,25 @@ import { HorusMark } from "../components/Header";
 import { LangSwitch } from "../components/LangSwitch";
 import { useDir, useT, num } from "../i18n";
 import { ArrowLeft } from "lucide-react";
-import { API_ON, api, loginWithPassword, registerWithPassword, requestOtp, resetPassword, verifyOtp } from "../api/client";
+import { API_ON, api, getRemember, loginWithPassword, registerWithPassword, requestOtp, resetPassword, setRemember, verifyOtp } from "../api/client";
+import { authErrorText, type AuthErrorText } from "../auth/authErrors";
 
 // كود التحقق في وضع الديمو (مفيش سيرفر، فمفيش رسالة بتتبعت)
 export const MOCK_OTP = "123456";
 
 /**
- * - `login`: إيميل + كلمة سر. **ده الافتراضي** — الحساب المسجّل مايدخلش بكود كل مرة.
- * - `signup`: اسم + إيميل + كلمة سر، والكود بيتأكد **مرة واحدة** بس عند التسجيل.
- *   (قبل كده مكانش فيه تسجيل بالاسم خالص: أول كود ناجح كان بيعمل حساب باسم
- *   مولّد زي «مستخدم ٩١١١».)
+ * - `otp`: **الافتراضي** — إيميل + كود، وبيدخل وبيعمل حساب جديد بنفس المسار
+ *   (`verifyOtp` بيعمل الحساب لو الإيميل جديد، وبيسأل الاسم وتاريخ الميلاد وقتها).
+ * - `login`: إيميل + كلمة سر — للي عامل كلمة سر بنفسه.
+ * - `signup`: اسم + إيميل + كلمة سر من أول مرة.
  * - `forgot`: كود على الإيميل + كلمة سر جديدة.
- * - `otp`: دخول بكود لمرة واحدة — فاضل للحسابات القديمة وللدخول بالرقم.
+ *
+ * 🔴 ليه الكود هو الافتراضي (اتغيّر ٢ ديسمبر ٢٠٢٦ بطلب داليا «التسجيل أسهل وأسرع
+ * وأوضح»): التسجيل بكلمة سر كان بيطلب **خمس حاجات** (اسم · إيميل · كلمة سر ·
+ * تاريخ ميلاد · كود) والدخول بكلمة السر بيفشل بـ`bad_credentials` لأي حساب
+ * **مالوش كلمة سر أصلًا** — وده حال أي حساب اتعمل قبل ١٢ أكتوبر أو اتعمل بكود،
+ * فصاحبه ممكن يقعد يحاول للأبد. ومسار الكود مابيفشلش في الحالة دي خالص، وكان
+ * مخبّي في لينك رمادي صغير تحت الشاشة.
  */
 type Mode = "login" | "signup" | "forgot" | "otp";
 type Method = "phone" | "email";
@@ -24,8 +31,12 @@ type Method = "phone" | "email";
 const MIN_PASS = 8;
 
 export default function AuthScreen({ onDone }: { onDone: () => void }) {
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>("otp");
   const [step, setStep] = useState<"form" | "code">("form");
+  /** «تذكّرني» — بيختار مكان تخزين الجلسة (شوفي `setRemember` في api/client) */
+  const [remember, setRememberUi] = useState(getRemember);
+  /** الدخول بكلمة السر فشل → بنعرض طريق الكود كزرار واضح مش لينك صغير */
+  const [offerCode, setOfferCode] = useState(false);
   const [method, setMethod] = useState<Method>("email"); // في وضع الكود بس
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
@@ -105,8 +116,21 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
     : mode === "signup" ? targetOk && passOk && name.trim().length >= 2 && birthOk
     : targetOk; // forgot · otp
 
-  const go = (m: Mode) => { setMode(m); setStep("form"); setError(""); setPass(""); setBirth(""); setNeedBirth(false); setDigits(Array(6).fill("")); };
-  const fail = (e: unknown) => { setError((e as Error).message || t("حدث خطأ، حاول مرة أخرى", "Something went wrong, try again")); setBusy(false); };
+  const go = (m: Mode) => { setMode(m); setStep("form"); setError(""); setPass(""); setBirth(""); setNeedBirth(false); setOfferCode(false); setDigits(Array(6).fill("")); };
+  /**
+   * الخطأ بلغة الواجهة. `authErrorText` بيترجم الكود المعروف، ولو مش معروف بنرجع
+   * لرسالة السيرفر — أحسن من نصّ عام يخفي السبب الحقيقي عن المستخدم وعننا.
+   */
+  const fail = (e: unknown) => {
+    const pair = authErrorText((e as { code?: string }).code);
+    setError(pair ? t(pair[0], pair[1]) : (e as Error).message || t("حصل خطأ، حاول تاني", "Something went wrong, try again"));
+    setBusy(false);
+  };
+  /**
+   * 🔴 لازم **قبل** أي نداء بيعمل جلسة: `setSession` بيكتب في المخزن اللي التفضيل
+   * بيقوله، فلو اتظبط بعد الدخول الجلسة بتكون اتكتبت في المكان الغلط خلاص.
+   */
+  const applyRemember = () => setRemember(remember);
 
   /** يطلب كود ويروح لخطوة الكود (التسجيل · النسيان · الدخول بكود) */
   const sendCode = async () => {
@@ -126,10 +150,17 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
 
   const submitForm = async () => {
     setError("");
+    setOfferCode(false);
+    applyRemember();
     if (mode === "login") {
       if (!API_ON) return onDone(); // ديمو: مفيش سيرفر يتحقق
       setBusy(true);
-      try { await loginWithPassword(target, pass); onDone(); } catch (e) { fail(e); }
+      try { await loginWithPassword(target, pass); onDone(); } catch (e) {
+        fail(e);
+        // الرد موحَّد فمستحيل نعرف هل كلمة السر غلط ولا الحساب مالوش كلمة سر —
+        // فبنعرض الطريق اللي بينجح في الحالتين بدل ما نخمّن.
+        if ((e as { code?: string }).code === "bad_credentials") setOfferCode(true);
+      }
       return;
     }
     await sendCode(); // signup · forgot · otp
@@ -143,25 +174,27 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
       return;
     }
     setBusy(true);
+    applyRemember();
     try {
       if (mode === "signup") await registerWithPassword(target, full, name.trim(), pass, birth);
       else if (mode === "forgot") await resetPassword(target, full, pass);
-      else await verifyOtp(codeChannel, target, full, needBirth ? birth : undefined);
+      // حساب جديد بكود: بنبعت الاسم كمان عشان مايتشتقّش من الإيميل (`nameFromEmail`
+      // بترجّع الجزء قبل الـ@، وده بيبقى اسم العرض الظاهر لكل الناس).
+      else await verifyOtp(codeChannel, target, full, needBirth ? birth : undefined, needBirth ? name.trim() || undefined : undefined);
       onDone();
     } catch (e) {
       const code = (e as { code?: string }).code;
-      const msg = (e as Error).message;
       // حساب جديد بكود: السيرفر عايز تاريخ الميلاد و**الكود لسه صالح** — فبنطلبه
       // ومابنفضّيش الخانات، والمستخدم يضغط «تأكيد» بنفس الكود.
       if (code === "birth_date_required") {
         setNeedBirth(true);
-        setError(msg);
-        setBusy(false);
+        fail(e);
         return;
       }
-      setError(msg || t("الكود غير صحيح، حاول مرة أخرى", "Incorrect code, please try again"));
-      setBusy(false);
-      if (code !== "under_age" && code !== "invalid_birth_date") {
+      fail(e);
+      // الاسم أو التاريخ المرفوض **مابيحرقش الكود** على السيرفر، فبنسيب الخانات
+      // مليانة عشان «تأكيد» يشتغل بنفس الكود بعد التصحيح.
+      if (code !== "under_age" && code !== "invalid_birth_date" && code !== "invalid_name" && code !== "objectionable") {
         setDigits(Array(6).fill(""));
         refs.current[0]?.focus();
       }
@@ -201,17 +234,44 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
   };
 
   const title =
-    mode === "signup" ? t("حساب جديد", "New account")
+    mode === "signup" ? t("حساب جديد بكلمة سرّ", "New account with a password")
     : mode === "forgot" ? t("نسيت كلمة السر", "Forgot password")
-    : mode === "otp" ? t("دخول بكود لمرة واحدة", "One-time code sign-in")
-    : t("تسجيل الدخول", "Sign in");
+    : mode === "otp" ? t("الدخول أو إنشاء حساب", "Sign in or create an account")
+    : t("الدخول بكلمة السرّ", "Sign in with a password");
 
   const sub =
-    step === "code" ? t("اكتب كود التحقّق الذي وصلك", "Enter the verification code we sent you")
-    : mode === "signup" ? t("اسمك وبريدك وكلمة سرّ — وكود تأكيد مرة واحدة فقط", "Your name, email and a password — plus a one-time confirmation code")
-    : mode === "forgot" ? t("سنرسل كودًا إلى بريدك تُنشئ به كلمة سرّ جديدة", "We'll email you a code to set a new password")
-    : mode === "otp" ? t("للحسابات القديمة أو الدخول بالرقم", "For older accounts or signing in with a phone number")
-    : t("ببريدك وكلمة السرّ", "With your email and password");
+    step === "code" ? t("اكتب الكود اللي وصلك", "Enter the code we sent you")
+    : mode === "signup" ? t("اسمك وبريدك وكلمة سرّ — وكود تأكيد مرة واحدة", "Your name, email and a password — plus a one-time confirmation code")
+    : mode === "forgot" ? t("هنبعت كود على بريدك تعمل بيه كلمة سرّ جديدة", "We'll email you a code to set a new password")
+    : mode === "otp" ? t("بريدك بس — من غير كلمة سر", "Just your email — no password needed")
+    : t("للي عامل كلمة سرّ لحسابه", "For accounts that have set a password");
+
+  /**
+   * 🔴 إرشاد لكل خطوة (بطلب داليا ٢ ديسمبر ٢٠٢٦: «كل خطوة تتطلع رسالة تقول الخطوة
+   * دي تتعمل إزاي»). مكتوب بصيغة **اعمل إيه دلوقتي وإيه اللي جايّ بعده** — مش
+   * وصفًا للشاشة. و`role="status"` عشان قارئ الشاشة يقراه أول ما يتغيّر.
+   */
+  const hint: AuthErrorText =
+    step === "code"
+      ? needBirth
+        ? ["اكتب اسمك وتاريخ ميلادك، ودوس «تأكيد». كودك لسه صالح — متطلبش كود جديد.",
+           "Enter your name and date of birth, then press Confirm. Your code is still valid — no need to request a new one."]
+        : mode === "forgot"
+          ? ["اكتب الكود اللي في بريدك، وبعديه كلمة السر الجديدة، ودوس الزرار.",
+             "Enter the code from your email, then your new password, and press the button."]
+          : ["افتح بريدك وانسخ الكود، والزقه في أول خانة — هيتوزّع لوحده على الستة. ومفيش حاجة تانية بعد كده.",
+             "Open your email, copy the code, and paste it into the first box — it fills all six by itself. Nothing else after that."]
+      : mode === "otp"
+        ? ["اكتب بريدك ودوس «ابعتلي الكود». هيوصلك كود من ٦ أرقام تكتبه وتدخل — ولو أول مرة، الحساب بيتعمل في نفس الخطوة.",
+           "Enter your email and press Send me the code. A 6-digit code arrives; enter it and you're in — and if it's your first time, the account is created in the same step."]
+        : mode === "login"
+          ? ["اكتب بريدك وكلمة السر اللي عملتها بنفسك. ولو ما عملتش واحدة، ارجع لـ«الدخول بكود».",
+             "Enter your email and the password you set yourself. If you never set one, go back to code sign-in."]
+          : mode === "signup"
+            ? ["املا الأربعة، ودوس الزرار — هيوصلك كود تأكيد مرة واحدة بس. الكود بيروح على البريد اللي كتبته.",
+               "Fill in all four and press the button — a one-time confirmation code will reach the email you entered."]
+            : ["اكتب بريدك ودوس الزرار، وهيوصلك كود تعمل بيه كلمة سر جديدة.",
+               "Enter your email and press the button; a code will arrive that lets you set a new password."];
 
   const field = "rounded-xl bg-rachat-card px-4 py-3.5 text-base outline-none ring-1 ring-rachat-maroon/50 focus:ring-rachat-red";
   const link = "text-sm font-bold text-rachat-coral";
@@ -226,6 +286,11 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
         <h2 className="text-lg font-extrabold text-rachat-papyrus">{title}</h2>
         <p className="text-center text-sm text-neutral-400">{sub}</p>
       </div>
+
+      {/* إرشاد الخطوة الحالية — بيتغيّر مع كل خطوة ومود */}
+      <p role="status" className="mb-3.5 rounded-xl border border-rachat-gold/25 bg-rachat-card px-3.5 py-2.5 text-[12px] leading-5 text-rachat-sand">
+        {t(hint[0], hint[1])}
+      </p>
 
       {step === "form" ? (
         <div className="flex flex-1 flex-col gap-3.5">
@@ -327,17 +392,46 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
             </div>
           )}
 
+          {/*
+            «تذكّرني» — بيحدّد مكان تخزين الجلسة (localStorage مقابل sessionStorage).
+            مفعّل افتراضيًا لأن ده سلوك التطبيق الحالي؛ وقفله للموبايل المشترك.
+          */}
+          <label className="flex items-center gap-2.5 px-1 text-sm text-neutral-300">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => { setRememberUi(e.target.checked); setRemember(e.target.checked); }}
+              className="h-4 w-4 accent-rachat-red"
+            />
+            <span>{t("تذكّرني", "Remember me")}</span>
+            <span className="text-[11px] text-neutral-500">
+              {remember ? t("— تفضل داخلًا على الجهاز ده", "— you stay signed in on this device")
+                        : t("— هتخرج أول ما تقفل التطبيق", "— you'll be signed out when the app closes")}
+            </span>
+          </label>
+
           <button disabled={!formOk || busy} onClick={() => void submitForm()} className="rounded-xl bg-rachat-red py-3.5 font-extrabold text-white disabled:opacity-40">
-            {mode === "login" ? t("دخول", "Sign in") : mode === "signup" ? t("أرسِل لي كود التأكيد", "Send me the confirmation code") : t("أرسِل لي الكود", "Send me the code")}
+            {mode === "login" ? t("دخول", "Sign in") : mode === "signup" ? t("ابعتلي كود التأكيد", "Send me the confirmation code") : t("ابعتلي الكود", "Send me the code")}
           </button>
 
           {error && <p className="text-center text-sm text-rachat-coral" role="alert">{error}</p>}
 
+          {/*
+            🔴 الرد على فشل كلمة السر موحَّد (كلمة سر غلط · حساب مش موجود · حساب
+            مالوش كلمة سر) فمستحيل نفرّق — والطريق ده بينجح في التلاتة، فبيبان
+            زرارًا واضحًا مش لينكًا رماديًا تحت.
+          */}
+          {offerCode && (
+            <button onClick={() => go("otp")} className="rounded-xl border border-rachat-gold/50 bg-rachat-card py-3 text-sm font-extrabold text-rachat-gold">
+              {t("ابعتلي كود على بريدي بدل كلمة السر", "Email me a code instead of a password")}
+            </button>
+          )}
+
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1">
-            {mode !== "login" && <button onClick={() => go("login")} className={link}>{t("لديّ حساب — دخول", "I have an account — sign in")}</button>}
-            {mode !== "signup" && <button onClick={() => go("signup")} className={link}>{t("حساب جديد", "New account")}</button>}
-            {mode === "login" && <button onClick={() => go("forgot")} className={link}>{t("نسيت كلمة السر؟", "Forgot password?")}</button>}
-            {mode !== "otp" && <button onClick={() => go("otp")} className="text-sm text-neutral-400 underline">{t("دخول بكود لمرة واحدة", "Sign in with a one-time code")}</button>}
+            {mode !== "otp" && <button onClick={() => go("otp")} className={link}>{t("الدخول بكود على البريد", "Sign in with an emailed code")}</button>}
+            {mode !== "login" && <button onClick={() => go("login")} className="text-sm text-neutral-400 underline">{t("عندي كلمة سر", "I have a password")}</button>}
+            {mode !== "signup" && <button onClick={() => go("signup")} className="text-sm text-neutral-400 underline">{t("حساب جديد بكلمة سر", "New account with a password")}</button>}
+            {mode === "login" && <button onClick={() => go("forgot")} className="text-sm text-neutral-400 underline">{t("نسيت كلمة السر؟", "Forgot password?")}</button>}
           </div>
 
           {!API_ON && (
@@ -386,28 +480,40 @@ export default function AuthScreen({ onDone }: { onDone: () => void }) {
             ))}
           </div>
 
-          {/* حساب جديد بكود: السيرفر طلب تاريخ الميلاد، و**الكود لسه صالح** */}
+          {/*
+            حساب جديد بكود: السيرفر طلب تاريخ الميلاد، و**الكود لسه صالح**.
+            والاسم بيتسأل هنا كمان — من غيره السيرفر بيشتقّه من الإيميل
+            (`nameFromEmail`) فاسم العرض الظاهر لكل الناس يبقى الجزء قبل الـ@.
+          */}
           {needBirth && (
-            <div>
+            <div className="flex flex-col gap-2.5">
               <input
-                type="date"
-                dir="ltr"
-                value={birth}
-                max={new Date().toISOString().slice(0, 10)}
-                onChange={(e) => setBirth(e.target.value)}
-                aria-label={t("تاريخ الميلاد", "Date of birth")}
-                className={`${field} text-left`}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("اسمك زي ما تحب يظهر للناس", "Your name as you'd like people to see it")}
+                aria-label={t("الاسم", "Name")}
+                className={field}
               />
-              <p className="px-1 pt-1 text-[11px] leading-4 text-rachat-sand/70">
-                {t("هذا أول دخول لك، ورع شات للبالغين (١٨ سنة أو أكثر). وكودك ما زال صالحًا.",
-                   "This is your first sign-in, and Raa Chat is for adults (18+). Your code is still valid.")}
-              </p>
+              <div>
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={birth}
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => setBirth(e.target.value)}
+                  aria-label={t("تاريخ الميلاد", "Date of birth")}
+                  className={`${field} w-full text-left`}
+                />
+                <p className="px-1 pt-1 text-[11px] leading-4 text-rachat-sand/70">
+                  {t("رع شات للبالغين — ١٨ سنة أو أكثر.", "Raa Chat is for adults — 18 or older.")}
+                </p>
+              </div>
               <button
-                disabled={busy || !birthOk}
+                disabled={busy || !birthOk || name.trim().length < 2}
                 onClick={() => void useCode(digits.join(""))}
-                className="mt-2 w-full rounded-xl bg-rachat-red px-4 py-3 text-sm font-extrabold text-white disabled:opacity-40"
+                className="w-full rounded-xl bg-rachat-red px-4 py-3 text-sm font-extrabold text-white disabled:opacity-40"
               >
-                {t("تأكيد", "Confirm")}
+                {t("تأكيد وإنشاء الحساب", "Confirm and create the account")}
               </button>
             </div>
           )}
