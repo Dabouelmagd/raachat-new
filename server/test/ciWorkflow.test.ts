@@ -186,6 +186,66 @@ describe("الموقع التعريفي في الـCI", () => {
 });
 
 /**
+ * حارس قاموس الصيني والفرنسي في الـCI.
+ *
+ * 🔴 السبب (٣ ديسمبر ٢٠٢٦، بلاغ داليا «الترجمة الصيني غير مكتملة والفرنسية»):
+ * `translateEn` في `src/i18n/index.ts` بتدوّر على النصّ الإنجليزي في `dict.ts`،
+ * ولو ملقتهوش **بترجّع الإنجليزي زي ما هو** — فالمستخدم الصيني أو الفرنسي بيشوف
+ * إنجليزي **بلا أي خطأ ولا تحذير**. والقياس الأول طلّع **٤٨٧ من ٨٨٣** نصًّا بلا
+ * ترجمة (٥٥٪ من التطبيق)، وده كان بيكبر مع كل شاشة جديدة.
+ *
+ * فالحارس `scripts/check-i18n.mjs` بيستخرج كل نصّ بيوصل لـ`t()`/`tr()` ويفشل على
+ * أي واحد بلا مدخل ولا سبب مكتوب في `SKIP`. والاختبار ده بيثبّت إنه **بيتشغّل** —
+ * حارس مش بيتشغّل بيبوظ في سكوت.
+ *
+ * ⚠️ وبيتشغّل في وظيفة **الواجهة** عن قصد: بيستورد `typescript` من الجذر (٥.x)،
+ * و`server/` عنده ٧ اللي الـAPI بتاعته في `typescript/unstable/*`.
+ */
+describe("حارس الترجمة في الـCI", () => {
+  it("الخطوة موجودة في وظيفة الواجهة (جنب فحص قاموس العبارات)", () => {
+    expect(code).toMatch(/node scripts\/check-i18n\.mjs/);
+    // لازم في نفس الوظيفة اللي بتعمل `npm ci` على الجذر، وإلا `typescript` مش
+    // موجود — والقرب من `check-phrases.mjs` هو اللي بيثبّت ده (نفس الخطوات).
+    const a = code.indexOf("check-phrases.mjs");
+    const b = code.indexOf("check-i18n.mjs");
+    expect(a).toBeGreaterThan(-1);
+    expect(b).toBeGreaterThan(-1);
+    expect(Math.abs(b - a)).toBeLessThan(400);
+  });
+
+  it("ملف الحارس موجود، وفحوصه الحاسمة جوّاه", () => {
+    const src = fs.readFileSync(path.join(ROOT, "scripts/check-i18n.mjs"), "utf8");
+    const body = src.replace(/\/\*[^]*?\*\//g, "").replace(/(?<!:)\/\/[^\n]*/g, "");
+    // الأسماء بتتجمع من الكود مش مكتوبة بالإيد — `tx` و`tt` موجودين فعلًا في src/
+    expect(body).toContain("useT");
+    // الاستخراج بالمحلّل مش بـregex
+    expect(body).toContain("createSourceFile");
+    // القوالب ${...} لازم تتعامل زي ما translateEn بتعمل
+    expect(body).toContain("${");
+    expect(body).toMatch(/process\.exit\(1\)/);
+  });
+
+  it("🔴 كل اسم بيتسمّى بيه useT() في src/ معروف للحارس", () => {
+    // لو ظهر اسم جديد (زي `tx` اللي سقّط ٢٠ نصًّا في أول نسخة)، الحارس بياخده
+    // لوحده لأنه بيقرا `= useT()` — والاختبار ده بيثبّت إن الطريقة دي لسه
+    // بتلاقي أكتر من اسم فعلًا، يعني الجمع شغّال مش صدفة.
+    const names = new Set<string>();
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.tsx?$/.test(e.name)) {
+          for (const m of fs.readFileSync(p, "utf8").matchAll(/(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*useT\(\)/g)) names.add(m[1]);
+        }
+      }
+    };
+    walk(path.join(ROOT, "src"));
+    expect(names.size).toBeGreaterThan(1);
+    expect(names.has("t")).toBe(true);
+  });
+});
+
+/**
  * نسخة أوبونتو على الـrunner — **مثبّتة مش `ubuntu-latest`**.
  *
  * 🔴 السبب (٢٦ أكتوبر ٢٠٢٦، عطل حقيقي): جيتهاب حوّلت `ubuntu-latest` لأوبونتو
