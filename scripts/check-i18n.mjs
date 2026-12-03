@@ -111,6 +111,59 @@ const SKIP = new Map(Object.entries({
   "rgba(41,128,185,.9)": "لون يُرسم على الكانفا في camFilters — مش نصّ واجهة",
 }));
 
+/**
+ * 🔴 نصّ إنجليزي واحد مستخدَم لمعنيين عربيين مختلفين.
+ *
+ * القاموس **مفتاحه الإنجليزي**، فالحالة دي بتدّي **ترجمة واحدة للاتنين** —
+ * وواحد منهم بيطلع غلط في الصيني والفرنسي، **بلا أي خطأ**. نفس درس `Bonjour`
+ * في `check-phrases.mjs` (الترجمة المكرّرة بتشيل اللي قبلها في سكوت)، إنما من
+ * الناحية التانية.
+ *
+ * القياس الأول (٣ ديسمبر ٢٠٢٦): **٢٨ حالة**، منها ٢٣ فرق «ال» التعريف أو صياغة
+ * — بلا أي أثر — و**٥ معانٍ مختلفة فعلًا**. وتفريق المعنيين بيتطلّب **تغيير نصّ
+ * إنجليزي يراه العميل**، فده قرار داليا ومش تعديلًا تقنيًا.
+ *
+ * فالقايمة هنا **بتجمّد الحالات المعروفة** وتخلّي أي حالة **جديدة** تفشّل الفحص:
+ * من غيرها كل شاشة جديدة ممكن تزوّد ترجمة غلط بلا ما حد ياخد باله.
+ *
+ * والمفتاح اللي في `SKIP` مستثنى تلقائيًا — مالوش مدخل في القاموس أصلًا فمفيش
+ * ترجمة تطلع غلط.
+ */
+const SAME_MEANING = new Map(Object.entries({
+  // ——— فرق «ال» أو صياغة: الترجمة الواحدة صحيحة للاتنين ———
+  Attachment: "«المرفق» و«مرفق» — نفس المعنى",
+  "Change password": "«تغيير كلمة السر» و«غيّر كلمة السر» — نفس المعنى",
+  Chat: "«محادثة» و«دردشة» و«الدردشة» — نفس المعنى",
+  Chats: "«الدردشات» (تبويب) و«محادثات» — نفس المعنى",
+  Color: "«لون» و«اللون»",
+  Done: "«تم» و«تمام»",
+  Emerald: "«زمردي» (لون فقاعة) و«زمرد» (خلفية) — نفس اللون",
+  Groups: "«المجموعات» و«مجموعات»",
+  Join: "«انضمام» للمجموعة و«دخول» للغرفة — Join صحيحة للاتنين",
+  "Live translation": "«الترجمة الفورية» و«ترجمة فورية»",
+  members: "«أعضاء» و«عضو» — العربي بيصرّف مع العدد والإنجليزي لأ",
+  Missed: "«الفائتة» و«فائتة»",
+  "New account with a password": "«سرّ» و«سر» — نفس الكلمة",
+  Next: "«التالي» و«التالية» — تذكير وتأنيث لنفس الكلمة",
+  "Phone number": "«رقم الموبايل» و«رقم الهاتف»",
+  Rooms: "«الغرف» و«غرف»",
+  Search: "«بحث» و«البحث»",
+  "Search contacts": "«بحث في…» و«ابحث في…»",
+  "Sending…": "«جاري» و«جارٍ» — نفس الكلمة",
+  Services: "«خدمات» و«الخدمات»",
+  Settings: "«الإعدادات» و«إعدادات»",
+  "Something went wrong, try again":
+    "⚠️ «حدث خطأ، حاول مرة أخرى» (فصحى) و«حصل خطأ، حاول تاني» (عامية في AuthScreen) — " +
+    "بقية عامية فاتت من تحويل الفصحى ٢٦ أكتوبر. نفس المعنى فالترجمة سليمة، والتوحيد قرار داليا.",
+  "Voice message": "«رسالة صوتية» و«تسجيل صوتي»",
+  // ——— ⏸️ معانٍ مختلفة فعلًا — الترجمة الواحدة غلط في أحدهما. قرار داليا ———
+  Answer: "⏸️ «رد» (على مكالمة) و«الإجابة» (نتيجة بحث) — معنيان مختلفان",
+  Clear: "⏸️ «إلغاء التحديد» و«مسح» — معنيان مختلفان",
+  From: "⏸️ «المُرسِل» (معلومات الرسالة) و«من» (فلتر البحث)",
+  Privacy: "⏸️ «الخصوصية» و«سياسة الخصوصية» — التانية المفروض Privacy Policy",
+  Sent: "⏸️ «وقت الإرسال» (عنوان) و«أُرسِلت» (حالة على الفقاعة) — مترجَمة بمعنى الفقاعة لأنها الأظهر",
+}));
+
 const walk = (d, o = []) => {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
@@ -134,8 +187,9 @@ export function collectUiStrings(root = SRC) {
   const blind = [];        // نداءات مش قادرين نقرا نصّها، وملفها مش في DATA_FILES
   const put = (en, ar, file) => {
     if (!en || !en.trim()) return;
-    if (!reach.has(en)) reach.set(en, { ar, files: new Set() });
+    if (!reach.has(en)) reach.set(en, { ar, files: new Set(), arabic: new Set() });
     reach.get(en).files.add(file);
+    reach.get(en).arabic.add(ar);
   };
   for (const f of walk(root)) {
     const rel = path.relative(ROOT, f);
@@ -233,7 +287,19 @@ export function checkI18n() {
   }
   // استثناء مكتوب لنصّ بقى موجود في القاموس = سطر ميت
   const deadSkip = [...SKIP.keys()].filter((k) => DICT[k]);
-  return { reach: reach.size, dict: keys.length, missing, half, deadSkip, blind };
+
+  // 🔴 نصّ إنجليزي واحد لمعنيين عربيين = ترجمة واحدة غلط في أحدهما
+  const collisions = [];
+  for (const [en, info] of reach) {
+    if (info.arabic.size < 2) continue;
+    if (SKIP.has(en)) continue;            // مالوش مدخل فمفيش ترجمة تغلط
+    if (SAME_MEANING.has(en)) continue;
+    collisions.push({ en, arabic: [...info.arabic], file: [...info.files][0] });
+  }
+  // مدخل في SAME_MEANING بقى بلا تضارب = سطر ميت بيضلّل اللي بيقراه
+  const deadSame = [...SAME_MEANING.keys()].filter((k) => (reach.get(k)?.arabic.size ?? 0) < 2);
+
+  return { reach: reach.size, dict: keys.length, missing, half, deadSkip, blind, collisions, deadSame };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -255,9 +321,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     bad = true;
     console.error(`❌ ${JSON.stringify(k)} في SKIP وفي القاموس مع بعض — شيليه من SKIP`);
   }
+  for (const c of r.collisions) {
+    bad = true;
+    console.error(
+      `❌ نصّ إنجليزي واحد لمعنيين: ${JSON.stringify(c.en)} ← ${c.arabic.map((a) => JSON.stringify(a)).join(" · ")}  (${c.file})\n` +
+      `   القاموس مفتاحه الإنجليزي، فالترجمة واحدة للاتنين — غيّري الإنجليزي، أو اكتبيه في SAME_MEANING بسببه.`,
+    );
+  }
+  for (const k of r.deadSame) {
+    bad = true;
+    console.error(`❌ ${JSON.stringify(k)} في SAME_MEANING وهو مابقاش متضاربًا — شيليه`);
+  }
   if (bad) {
-    console.error(`\nنصوص الواجهة: ${r.reach} · مداخل القاموس: ${r.dict} · ناقص: ${r.missing.length}`);
+    console.error(`\nنصوص الواجهة: ${r.reach} · مداخل القاموس: ${r.dict} · ناقص: ${r.missing.length} · تضارب جديد: ${r.collisions.length}`);
     process.exit(1);
   }
-  console.log(`✅ القاموس كامل — ${r.reach} نصّ واجهة، ${r.dict} مدخل، ${SKIP.size} استثناء بسببه.`);
+  console.log(
+    `✅ القاموس كامل — ${r.reach} نصّ واجهة، ${r.dict} مدخل، ${SKIP.size} استثناء بسببه، ` +
+    `${SAME_MEANING.size} تضارب معروف (منهم ${[...SAME_MEANING.values()].filter((v) => v.startsWith("⏸️")).length} مستنيين قرار).`,
+  );
 }
