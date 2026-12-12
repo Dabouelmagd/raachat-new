@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
+import os from "node:os";
+import { spawnSync } from "node:child_process";
 import { firstPublicOrigin } from "../src/lib/senders.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -258,5 +260,109 @@ describe("مشروع iOS", () => {
 
     const sync = steps.findIndex((s) => s.includes("cap sync ios"));
     expect(sync, "مفيش cap sync ios").toBeGreaterThan(vite);
+  });
+});
+
+/**
+ * 🔴 حارس حزمة iOS قبل الأرشفة — `scripts/check-ios-build.sh`.
+ *
+ * وظيفة أندرويد بتفشل لو `VITE_API_URL` ناقص أو فيه مسار. و**iOS بيتبني على
+ * الماك بالإيد**، فنسيان المتغيّر بيطلّع **بناء الديمو**: التطبيق يتثبّت ويفتح
+ * ويشتغل ببيانات تجريبية، **بلا ولا نداء شبكة وبلا ولا خطأ**، ويتصدّر للمتجر
+ * كده. نفس عطل الـAPK في ١٨ أكتوبر ٢٠٢٦، بلا الحارس اللي منعه.
+ *
+ * والفرق **متقاس** (١٢ ديسمبر ٢٠٢٦) مش مفترَضًا: بناء الديمو فيه **صفر** ملف
+ * بيحوي عنوان الـAPI وبناء وضع الـAPI فيه **واحد**، لأن Vite بيحقن
+ * `import.meta.env.VITE_API_URL` حرفيًّا في الحزمة (`src/api/client.ts`).
+ *
+ * والحكم هنا على **سلوك السكربت** مش على شكل نصّه: بيتشغّل بـ`bash` على شجرة
+ * ملفات مؤقتة — نفس نمط `deployPrune` و`turnCheck` و`backupDrive`.
+ */
+describe("حارس حزمة iOS قبل الأرشفة", () => {
+  const SCRIPT = "scripts/check-ios-build.sh";
+  const ORIGIN = "https://api.raachateg.com";
+
+  /** شجرة ماك مصغّرة: الوظيفة والإعداد ومشروع Xcode والحزمة المتزامنة. */
+  const tree = (over: { bundle?: string; pbxBundle?: string; version?: string; api?: boolean; synced?: boolean } = {}) => {
+    const { bundle = "com.datalife.raachat", pbxBundle = bundle, version = "1.8", api = true, synced = true } = over;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ios-guard-"));
+    const put = (rel: string, body: string) => {
+      fs.mkdirSync(path.join(dir, path.dirname(rel)), { recursive: true });
+      fs.writeFileSync(path.join(dir, rel), body);
+    };
+    put("scripts/check-ios-build.sh", read(SCRIPT));
+    put(".github/workflows/android.yml",
+      `          VITE_API_URL: \${{ inputs.api_url || vars.MOBILE_API_URL || '${ORIGIN}' }}\n`);
+    put("mobile/capacitor.config.ts", `  appId: "${bundle}",\n`);
+    put("mobile/ios/App/App.xcodeproj/project.pbxproj",
+      `\t\t\t\tCURRENT_PROJECT_VERSION = 1;\n` +
+      [0, 1].map(() =>
+        `\t\t\t\tMARKETING_VERSION = ${version};\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = ${pbxBundle};\n`).join(""));
+    if (synced) {
+      put("mobile/ios/App/App/public/index.html", "<html></html>");
+      // بناء الديمو مافيهوش العنوان خالص — ده الفرق الوحيد بين الحالتين
+      put("mobile/ios/App/App/public/assets/index-abc123.js",
+        api ? `const A="${ORIGIN}";export{A};` : `const A="";export{A};`);
+    }
+    return dir;
+  };
+
+  const run = (dir: string) => {
+    const r = spawnSync("bash", [path.join(dir, "scripts/check-ios-build.sh")], { encoding: "utf8" });
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+
+  it("حزمة وضع الـAPI بتعدّي", () => {
+    const r = run(tree());
+    expect(r.out).toContain("جاهزة للأرشفة");
+    expect(r.code, r.out).toBe(0);
+  });
+
+  it("🔴 بناء الديمو بيترفض ويتسمّى", () => {
+    const r = run(tree({ api: false }));
+    expect(r.code, "بناء الديمو عدّى — ده اللي بيوصل للمتجر بلا نداء شبكة").not.toBe(0);
+    expect(r.out).toContain("بناء ديمو");
+  });
+
+  it("اسم حزمة مختلف عن اللستة المنشورة بيترفض", () => {
+    const r = run(tree({ pbxBundle: "com.raachateg.app" }));
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain("اسم الحزمة");
+  });
+
+  it("نسخة مش أعلى من المنشورة بتترفض قبل الرفع مش بعده", () => {
+    const r = run(tree({ version: "1.7" }));
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain("MARKETING_VERSION");
+  });
+
+  it("المزامنة اللي ما حصلتش بتتسمّى", () => {
+    const r = run(tree({ synced: false }));
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain("cap sync ios");
+  });
+
+  it("🔴 النسخة المنشورة في السكربت = اللي في مشروع Xcode ناقص واحدة على الأقل", () => {
+    // سقف قديم معناه إن رفعة برقم مستهلَك **تعدّي من الحارس** وآبل ترفضها بعد
+    // الرفع — نفس درس `PLAY_MIN_VERSION_CODE`. فالسطر ده بيربط الاتنين.
+    const s = read(SCRIPT);
+    const pub = /PUBLISHED_IOS="([\d.]+)"/.exec(s);
+    expect(pub, "مفيش PUBLISHED_IOS في السكربت").not.toBeNull();
+    const mv = /MARKETING_VERSION = ([\d.]+);/.exec(read(PBX));
+    expect(mv, "مفيش MARKETING_VERSION في مشروع Xcode").not.toBeNull();
+    const n = (v: string) => v.split(".").map(Number);
+    const [a, b] = [n(mv![1]), n(pub![1])];
+    const bigger = a.some((x, i) => x > (b[i] ?? 0)) && !a.some((x, i) => x < (b[i] ?? 0));
+    expect(bigger, `نسخة المشروع ${mv![1]} لازم تكون أعلى من المنشورة ${pub![1]}`).toBe(true);
+  });
+
+  it("خطوة الفحص مكتوبة في التوثيق قبل الأرشفة", () => {
+    const doc = read("docs/mobile-stores.md");
+    const from = doc.indexOf("## ٤)");
+    const to = doc.indexOf("## ٥)");
+    const section = doc.slice(from, to);
+    expect(section, "خطوة الحارس مش في قسم آبل — حارس محدش بيشغّله مابيحرسش").toContain(SCRIPT);
+    expect(section.indexOf(SCRIPT), "الحارس لازم يبقى بعد cap sync").toBeGreaterThan(
+      section.indexOf("cap sync ios"));
   });
 });

@@ -167,8 +167,18 @@ cd .. && VITE_API_URL=https://api.raachateg.com VITE_SITE_URL=https://app.raacha
 cd mobile && npx cap sync ios
 ```
 
+🔴 **والخطوة دي قبل الأرشفة مش اختيارية** — وظيفة أندرويد بتفشل لوحدها لو
+`VITE_API_URL` ناقص، أما هنا فالبناء بإيدك: نسيان المتغيّر بيطلّع **بناء
+الديمو** اللي بيتثبّت ويفتح ويشتغل ببيانات تجريبية **بلا ولا نداء شبكة وبلا ولا
+خطأ**، ويتصدّر للمتجر كده (نفس عطل الـAPK في ١٨ أكتوبر ٢٠٢٦). والسكربت بيحكم
+على الحزمة المتزامنة نفسها، ومعاه اسم الحزمة ورقم النسخة:
+
 ```bash
-cd ios/App && pod install
+cd .. && bash scripts/check-ios-build.sh
+```
+
+```bash
+cd mobile/ios/App && pod install
 ```
 
 ```bash
