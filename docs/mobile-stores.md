@@ -177,17 +177,30 @@ cd mobile && npx cap sync ios
 cd .. && bash scripts/check-ios-build.sh
 ```
 
-```bash
-cd mobile/ios/App && pod install
-```
+و**`pod install` مش خطوة منفصلة** — `cap sync ios` بينفّذه بنفسه، والدليل سطر
+`Updating iOS native dependencies with pod install` في ناتجه. ماتشغّليهوش تاني
+إلا لو السطر ده مابانش.
+
+🔴 **و`open:ios` معرَّف في `mobile/package.json` مش في الجذر** — والحارس فوقه
+بيسيبك في الجذر، فالأمر لازم يرجّعك `mobile` الأول:
 
 ```bash
-cd ../.. && npm run open:ios
+cd mobile && npm run open:ios
 ```
 
-وبعدها في Xcode: **Signing & Capabilities** ← اختاري الـTeam بتاعتك (اسم الحزمة
-`com.datalife.raachat` متضبط أصلًا ومحمي باختبار) ← **Product > Archive** ←
-**Distribute App**.
+وبعدها في Xcode بالترتيب ده:
+
+1. **TARGETS ← App ← Signing & Capabilities** ← اختاري الـTeam. **وممكن تلاقيها
+   `None`**: `DEVELOPMENT_TEAM` بيتكتب في `project.pbxproj` من Xcode نفسه، فأي
+   `git pull` بيشيل تعديلك المحلي عليه بيفضّيها. ولو سِبتيها فاضية الأرشفة
+   **بتفشل في التوقيع وبتقول صريح**، فمفيش احتمال تعدّي في سكوت.
+2. أعلى الشاشة: الهدف **Any iOS Device (arm64)** مش محاكي — **Archive بتبقى
+   رمادية** مع المحاكي.
+3. **Product › Archive**.
+4. في Organizer: **Distribute App ← App Store Connect ← Upload**.
+
+(اسم الحزمة `com.datalife.raachat` ورقم النسخة متضبطان في الريبو ومحميان
+باختبار، والحارس فوق بيتحقق منهما قبل ما Xcode يفتح أصلًا.)
 
 **اللي متضبط في الريبو:** اسم الحزمة · الاسم المعروض «رع شات» · أيقونة المتجر
 ١٠٢٤×١٠٢٤ بلا شفافية · وجُمل الأذونات الأربعة في `Info.plist` نفسه (ميكروفون ·
