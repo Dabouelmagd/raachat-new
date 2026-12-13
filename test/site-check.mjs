@@ -6,7 +6,11 @@ import { pathToFileURL } from "node:url";
 const FILE = process.argv[2];
 const WIDTHS = [320, 390, 430, 768, 1280];
 
-const browser = await chromium.launch();
+// بيئة Claude مابتقدرش تنزّل متصفحات Playwright (`cdn.playwright.dev` محجوب،
+// ٤٠٣ من البروكسي)، فـ`SITE_CHECK_CHANNEL=chrome` بتشغّله على كروم النظام.
+// بلا المتغيّر السلوك زي ما كان بالظبط — والـCI بيشغّله من غيره.
+const channel = process.env.SITE_CHECK_CHANNEL;
+const browser = await chromium.launch(channel ? { channel } : {});
 const fail = [];
 const log = [];
 
