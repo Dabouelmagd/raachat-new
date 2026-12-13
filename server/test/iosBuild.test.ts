@@ -258,6 +258,93 @@ describe("مشروع iOS", () => {
     ).toBe(false);
   });
 
+  /**
+   * 🔴 دورة حياة UIScene — التطبيق **وقع فعلًا** عند الإقلاع من غيرها.
+   *
+   * بناء 2.1.2 (1) على آيفون حقيقي (iOS 27.2) مات لحظة الفتح بـ
+   * `EXC_BREAKPOINT` جوّه `_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`:
+   * آبل بتفرض تبنّي الـUIScene على أي تطبيق مبنيّ بـSDK بتاع iOS 26+، واللي
+   * مابيتبنّاهاش **بيتقتل** مش بيتحذّر. وقالب Capacitor 7 مافيهوش الإعداد ده
+   * خالص، والبناء بينجح وبيترفع وبيعدّي الفحوص — والعطل مابيبانش غير على جهاز.
+   *
+   * التبنّي تلات حاجات لازم تبقى **كلها** موجودة، وكل واحدة فيهم غلطها صامت:
+   *  - `UIApplicationSceneManifest` في Info.plist (من غيره الكراش يرجع)
+   *  - `SceneDelegate` بيبني النافذة (من غيره شاشة فاضية)
+   *  - `configurationForConnecting` في AppDelegate (من غيرها الـdelegate
+   *    مابيتوصّلش خالص)
+   *
+   * 🔴 والرابعة أخبث من التلاتة: **الملف لازم يبقى مسجَّلًا في `project.pbxproj`
+   * جوّه مرحلة Sources**. ملف Swift مش في المرحلة دي **مابيتبنيش**، فالكلاس
+   * اللي الـplist بيشاور عليه مايبقاش موجود — والملف قاعد في الريبو شكله تمام،
+   * و`cap sync` مابيسجّلهوش، ومفيش ولا تحذير في البناء.
+   */
+  it("🔴 دورة حياة UIScene متبنّاة بالكامل والـSceneDelegate مسجَّل في مرحلة Sources", () => {
+    const plist = read(PLIST);
+    const scene = plist.match(
+      /<key>UIApplicationSceneManifest<\/key>\s*<dict>([\s\S]*?)<key>UISceneDelegateClassName<\/key>\s*<string>([^<]+)<\/string>/,
+    );
+    expect(
+      scene,
+      "مفيش UIApplicationSceneManifest في Info.plist — التطبيق هيقع عند الإقلاع على iOS 26+",
+    ).toBeTruthy();
+    const delegateClass = scene![2].trim();
+    expect(
+      delegateClass,
+      `UISceneDelegateClassName = ${delegateClass} — لازم ينتهي بـ.SceneDelegate وإلا الكلاس مالوش وجود`,
+    ).toMatch(/\.SceneDelegate$/);
+
+    // الكلاس المكتوب في الـplist هو اللي لازم يتبني فعلًا — بالاسم مش بالتخمين.
+    const className = delegateClass.split(".").pop()!;
+    const swift = `mobile/ios/App/App/${className}.swift`;
+    expect(
+      fs.existsSync(path.join(ROOT, swift)),
+      `الـplist بيشاور على ${delegateClass} وملف ${swift} مش موجود`,
+    ).toBe(true);
+    const sd = read(swift);
+    expect(sd, `${swift} لازم يكون UIWindowSceneDelegate`).toMatch(/UIWindowSceneDelegate/);
+    expect(
+      sd,
+      `${swift} لازم يبني rootViewController — من غيره الشاشة بتطلع فاضية`,
+    ).toMatch(/CAPBridgeViewController/);
+
+    const app = read("mobile/ios/App/App/AppDelegate.swift");
+    expect(
+      app,
+      "مفيش configurationForConnecting في AppDelegate — الـSceneDelegate مابيتوصّلش والشاشة تطلع فاضية",
+    ).toMatch(/configurationForConnecting/);
+    expect(app, "configurationForConnecting لازم تشاور على نفس الكلاس").toMatch(
+      new RegExp(`delegateClass\\s*=\\s*${className}\\.self`),
+    );
+
+    // 🔴 الفحص الحاسم: المرحلة بتتاخد **بحدودها** مش بنافذة بايتات، وبيتأكد إن
+    // الملف جوّاها — مش إن اسمه موجود في أي مكان في الـpbxproj (الاسم بيبان في
+    // PBXFileReference كمان، وده **مابيبنيش الملف**).
+    const pbx = read(PBX);
+    const from = pbx.indexOf("/* Begin PBXSourcesBuildPhase section */");
+    const to = pbx.indexOf("/* End PBXSourcesBuildPhase section */");
+    expect(from, "الفرضية اتغيّرت: مفيش PBXSourcesBuildPhase في المشروع").toBeGreaterThan(-1);
+    expect(to).toBeGreaterThan(from);
+    const sources = pbx.slice(from, to);
+    expect(
+      sources,
+      `${className}.swift مش في مرحلة Sources — الملف موجود في الريبو ومش بيتبني، والكلاس اللي في الـplist مالوش وجود وقت التشغيل`,
+    ).toMatch(new RegExp(`${className}\\.swift in Sources`));
+
+    // وكل ملف في مرحلة Sources لازم يكون له PBXBuildFile فعلًا، وإلا Xcode
+    // بيرفض يفتح المشروع. (المعرّف الأول في الكتلة هو المرحلة نفسها مش ملفًا،
+    // فبنقرا من قايمة `files = ( … )` وحدها.)
+    const list = sources.match(/files = \(([\s\S]*?)\);/);
+    expect(list, "مفيش قايمة files في مرحلة Sources").toBeTruthy();
+    const ids = [...list![1].matchAll(/([0-9A-F]{24}) \/\*/g)].map((m) => m[1]);
+    expect(ids.length, "مفيش ولا ملف في مرحلة Sources").toBeGreaterThan(1);
+    for (const id of ids) {
+      expect(
+        pbx,
+        `المعرّف ${id} في مرحلة Sources ومفيش له PBXBuildFile — Xcode مش هيفتح المشروع`,
+      ).toMatch(new RegExp(`${id} /\\* [^*]+ \\*/ = \\{isa = PBXBuildFile`));
+    }
+  });
+
   it("خطوات آبل في التوثيق بتبني الجذر قبل الواجهة — زي وظيفة أندرويد", () => {
     const wf = read(".github/workflows/android.yml");
     const wRoot = wf.indexOf("\n          npm ci");
