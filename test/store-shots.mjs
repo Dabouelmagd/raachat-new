@@ -23,7 +23,11 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 
 /** المقاس المنطقي × التكبير = البكسل اللي المتجر بيطلبه. */
 const SIZES = {
-  // آيفون ١٦ برو ماكس — المقاس الوحيد المطلوب للآيفون عند آبل
+  // 🔴 تبويب الآيفون في App Store Connect بقى **«iPhone with Dynamic Island
+  // (medium display)»** وبيقبل 1206×2622 أو 1179×2556 — **مش** 1290×2796.
+  // ده المقاس اللي بيترفع فعلًا من الصفحة (آيفون ١٦ برو: 402×874 نقطة ×3).
+  iphone63: { width: 402, height: 874, scale: 3, mobile: true },
+  // آيفون ١٦ برو ماكس (1290×2796) — من Media Manager، مش من التبويب الأساسي
   iphone69: { width: 430, height: 932, scale: 3, mobile: true },
   // آيباد برو ١٣" — مطلوب **بس لو** التطبيق معلن إنه بيدعم الآيباد
   ipad13: { width: 1032, height: 1376, scale: 2, mobile: true },
@@ -88,9 +92,29 @@ async function load() {
   await clearOverlays();
 }
 
+/**
+ * 🔴 بيخفي **محادثة اختبار التخطيط** (`t5` في `src/store/seed.ts`) من اللقطة.
+ * اسمها `nsw-bity& : ḥmt nswt 👑 : مجموعة باسم طويل جدًا للاختبار` ومعمول بالشكل
+ * ده **عن قصد** عشان يكسر التخطيط لو فيه عطل — فهي لازم تفضل في بيانات الديمو،
+ * إنما في لقطة متجر بتتقرا كأنها **بيانات مكسورة** وبتبوّظ أول انطباع.
+ *
+ * الإخفاء في المتصفح وقت اللقطة بس — مابيلمسش التطبيق ولا بيانات الديمو.
+ */
+async function hideLayoutFixture() {
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll("*")) {
+      if (el.children.length) continue;                 // الورقة اللي فيها النصّ
+      if (!/nsw-bity/.test(el.textContent || "")) continue;
+      const row = el.closest("li,a,button") || el.parentElement;
+      if (row) row.style.display = "none";
+    }
+  }).catch(() => {});
+}
+
 const taken = [];
 async function shot(name) {
   await clearOverlays();
+  await hideLayoutFixture();
   await page.waitForTimeout(500);
   const file = path.join(OUT, `${name}.png`);
   await page.screenshot({ path: file });
