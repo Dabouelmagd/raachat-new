@@ -345,6 +345,27 @@ describe("مشروع iOS", () => {
     }
   });
 
+  /**
+   * 🔴 `DEVELOPMENT_TEAM` لازم يكون في الريبو، مش في نسخة الماك وحدها.
+   *
+   * Xcode بيكتبه محليًّا أول ما تختاري الفريق، فبيفضل **تعديلًا غير مرفوع** —
+   * وده بالظبط اللي حصل في ١٣ ديسمبر ٢٠٢٦: `git pull` اتعطّل عليه، ولو اتشال
+   * عشان الـpull يعدّي كان التوقيع بيقع («Signing requires a development team»)
+   * ويتعاد اختياره بالإيد في كل clone.
+   *
+   * والقيمة **مش سرًّا** — مُعرّف فريق ظاهر في أي حزمة موقَّعة وفي App Store
+   * Connect. إنما لازم تكون **واحدة في الإعدادين**: فريق مختلف معناه إن اسم
+   * الحزمة `com.datalife.raachat` مش مسجَّلًا له، فالتوقيع يترفض.
+   */
+  it("🔴 فريق التوقيع مكتوب في مشروع Xcode وواحد في الإعدادين", () => {
+    const teams = [...read(PBX).matchAll(/DEVELOPMENT_TEAM = ([A-Z0-9]+);/g)].map((m) => m[1]);
+    expect(
+      teams.length,
+      "مفيش DEVELOPMENT_TEAM في مشروع Xcode — التوقيع هيقع على أي clone جديد",
+    ).toBe(2);
+    expect(new Set(teams).size, `فريقان مختلفان في المشروع: ${teams.join(" · ")}`).toBe(1);
+  });
+
   it("خطوات آبل في التوثيق بتبني الجذر قبل الواجهة — زي وظيفة أندرويد", () => {
     const wf = read(".github/workflows/android.yml");
     const wRoot = wf.indexOf("\n          npm ci");
