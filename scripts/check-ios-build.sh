@@ -84,7 +84,7 @@ ok "النسخة $mv أعلى من المنشورة $PUBLISHED_IOS"
 # 🔴 والرقمين دول **يتحدّثوا بعد كل رفعة ناجحة** — وإلا الفحص بيعدّي على رقم
 #    مستهلَك تاني.
 UPLOADED_IOS_VERSION="2.1.2"   # النسخة اللي الرقم تحت بيخصّها
-UPLOADED_IOS_BUILD=1           # آخر رقم بناء اترفع لها فعلًا
+UPLOADED_IOS_BUILD=2           # آخر رقم بناء اترفع لها فعلًا
 bn=$(sed -n 's/.*CURRENT_PROJECT_VERSION = \([0-9]*\);.*/\1/p' "$PBX" | head -1)
 [ -n "$bn" ] || fail "مفيش CURRENT_PROJECT_VERSION في مشروع Xcode"
 if [ "$mv" = "$UPLOADED_IOS_VERSION" ] && [ "$bn" -le "$UPLOADED_IOS_BUILD" ]; then
