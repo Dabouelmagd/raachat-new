@@ -183,6 +183,37 @@ describe("مشروع iOS", () => {
    * أحدث رفع الحدّ يومًا، يُرفع الرقمان في الملفين **ومعاهم `MIN_IOS` هنا** —
    * الاختبار بيسقط وقتها ويقول إن الفرضية اتغيّرت، مش بيعدّي في سكوت.
    */
+  /**
+   * 🔴 إضافات Podfile لازم تطابق `mobile/package.json`.
+   *
+   * `cap sync ios` بيعيد كتابة كتلة `capacitor_pods` من `node_modules`، فالملف
+   * المحفوظ في git بيقدر يفضل **قديمًا** من غير ما حد ياخد باله — ولا البناء
+   * ولا الاختبارات بيشوفوه، لأن أي واحد بيبني بيعمل `cap sync` الأول فيتصلّح
+   * عنده محليًا.
+   *
+   * وده حصل فعلًا: `@capacitor-community/contacts` اتشالت من `package.json`
+   * في ٢ ديسمبر ٢٠٢٦ (لما اتكتبت إضافة جهات الاتصال المحلية لأندرويد)،
+   * و`CapacitorCommunityContacts` فضلت في Podfile. والأثر إن أي clone جديد
+   * بيعمل `pod install` من غير `cap sync` **بيفشل** — المسار مابقاش موجود.
+   */
+  it("🔴 إضافات Podfile مطابقة لتبعيات mobile/package.json", () => {
+    const deps = Object.keys(
+      (JSON.parse(read("mobile/package.json")) as { dependencies?: Record<string, string> })
+        .dependencies ?? {},
+    );
+    const podfile = read("mobile/ios/App/Podfile");
+    // كل `:path => '../../node_modules/<اسم الحزمة>'` في كتلة الإضافات
+    const wanted = [...podfile.matchAll(/node_modules\/(@[\w.-]+\/[\w.-]+)'/g)].map((m) => m[1]);
+    expect(wanted.length, "مفيش ولا إضافة في Podfile — الاستخراج باظ").toBeGreaterThan(2);
+
+    // `@capacitor/ios` بتخدم Capacitor وCapacitorCordova، فهي متوقَّعة مرتين
+    const missing = [...new Set(wanted)].filter((p) => !deps.includes(p));
+    expect(
+      missing,
+      `Podfile بيطلب حزمًا مش في mobile/package.json — أي clone جديد هيفشل في pod install: ${missing.join(", ")}`,
+    ).toEqual([]);
+  });
+
   it("نسخة iOS الأدنى متطابقة في Podfile وproject.pbxproj ومش تحت الحدّ المقيس", () => {
     const MIN_IOS = [15, 0];
     const parse = (v: string) => v.split(".").map((n) => parseInt(n, 10));
