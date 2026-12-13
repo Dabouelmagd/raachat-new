@@ -78,9 +78,18 @@ higher=$(awk -v a="$mv" -v b="$PUBLISHED_IOS" 'BEGIN{
 [ "$higher" = "1" ] || fail "MARKETING_VERSION ($mv) مش أعلى من المنشور ($PUBLISHED_IOS) — آبل هترفض الرفع"
 ok "النسخة $mv أعلى من المنشورة $PUBLISHED_IOS"
 
-# ٦) رقم البناء — تذكير مش فحص: آبل بترفض رقم بناء **مستهلَك لنفس النسخة**،
-#    وده مش معروف من الريبو. فبنطبعه عشان يتقارن بآخر رفعة في App Store Connect.
+# ٦) رقم البناء — فحص مش تذكير (بقى معروفًا من ١٣ ديسمبر ٢٠٢٦).
+#    آبل بترفض رقم بناء **مستهلَك لنفس النسخة** بعد الرفع — يعني الأرشيف
+#    بيخلص والرفع بيقع، والدورة كلها تتعاد. نفس منطق `PLAY_MIN_VERSION_CODE`.
+# 🔴 والرقمين دول **يتحدّثوا بعد كل رفعة ناجحة** — وإلا الفحص بيعدّي على رقم
+#    مستهلَك تاني.
+UPLOADED_IOS_VERSION="2.1.2"   # النسخة اللي الرقم تحت بيخصّها
+UPLOADED_IOS_BUILD=1           # آخر رقم بناء اترفع لها فعلًا
 bn=$(sed -n 's/.*CURRENT_PROJECT_VERSION = \([0-9]*\);.*/\1/p' "$PBX" | head -1)
-printf 'ℹ️  رقم البناء الحالي: %s — لو رفعتي %s قبل كده بنفس الرقم، زوّديه في Xcode (General ← Build)\n' "${bn:-?}" "$mv"
+[ -n "$bn" ] || fail "مفيش CURRENT_PROJECT_VERSION في مشروع Xcode"
+if [ "$mv" = "$UPLOADED_IOS_VERSION" ] && [ "$bn" -le "$UPLOADED_IOS_BUILD" ]; then
+  fail "رقم البناء $bn مستهلَك للنسخة $mv (اترفع لغاية $UPLOADED_IOS_BUILD) — آبل هترفض الرفع"
+fi
+ok "رقم البناء $bn مش مستهلَكًا للنسخة $mv"
 
 printf '\n✅ الحزمة جاهزة للأرشفة\n'

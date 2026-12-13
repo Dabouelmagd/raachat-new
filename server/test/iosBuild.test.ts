@@ -401,8 +401,17 @@ describe("حارس حزمة iOS قبل الأرشفة", () => {
   const ORIGIN = "https://api.raachateg.com";
 
   /** شجرة ماك مصغّرة: الوظيفة والإعداد ومشروع Xcode والحزمة المتزامنة. */
-  const tree = (over: { bundle?: string; pbxBundle?: string; version?: string; api?: boolean; synced?: boolean } = {}) => {
-    const { bundle = "com.datalife.raachat", pbxBundle = bundle, version = "2.1.2", api = true, synced = true } = over;
+  const tree = (
+    over: { bundle?: string; pbxBundle?: string; version?: string; build?: number; api?: boolean; synced?: boolean } = {},
+  ) => {
+    const {
+      bundle = "com.datalife.raachat",
+      pbxBundle = bundle,
+      version = "2.1.2",
+      build = 2,
+      api = true,
+      synced = true,
+    } = over;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ios-guard-"));
     const put = (rel: string, body: string) => {
       fs.mkdirSync(path.join(dir, path.dirname(rel)), { recursive: true });
@@ -413,7 +422,7 @@ describe("حارس حزمة iOS قبل الأرشفة", () => {
       `          VITE_API_URL: \${{ inputs.api_url || vars.MOBILE_API_URL || '${ORIGIN}' }}\n`);
     put("mobile/capacitor.config.ts", `  appId: "${bundle}",\n`);
     put("mobile/ios/App/App.xcodeproj/project.pbxproj",
-      `\t\t\t\tCURRENT_PROJECT_VERSION = 1;\n` +
+      `\t\t\t\tCURRENT_PROJECT_VERSION = ${build};\n` +
       [0, 1].map(() =>
         `\t\t\t\tMARKETING_VERSION = ${version};\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = ${pbxBundle};\n`).join(""));
     if (synced) {
@@ -434,6 +443,21 @@ describe("حارس حزمة iOS قبل الأرشفة", () => {
     const r = run(tree());
     expect(r.out).toContain("جاهزة للأرشفة");
     expect(r.code, r.out).toBe(0);
+  });
+
+  /**
+   * 🔴 رقم بناء مستهلَك = أرشيف بيخلص والرفع بيقع **بعده**، والدورة كلها تتعاد
+   * على ماك داليا. وبناء `2.1.2 (1)` اترفع فعلًا في ١٣ ديسمبر ٢٠٢٦، فالرقم ده
+   * بقى معروفًا من الريبو ومينفعش يفضل «تذكير» — نفس منطق `PLAY_MIN_VERSION_CODE`.
+   */
+  it("🔴 رقم بناء مستهلَك لنفس النسخة بيترفض قبل الأرشفة مش بعد الرفع", () => {
+    const r = run(tree({ build: 1 }));
+    expect(r.out).toMatch(/رقم البناء 1 مستهلَك/);
+    expect(r.code, r.out).not.toBe(0);
+    // ونسخة أعلى بنفس رقم البناء مسموحة — السقف على النسخة اللي اترفعت وحدها.
+    const ok2 = run(tree({ version: "2.1.3", build: 1 }));
+    expect(ok2.out, ok2.out).toContain("جاهزة للأرشفة");
+    expect(ok2.code, ok2.out).toBe(0);
   });
 
   it("🔴 بناء الديمو بيترفض ويتسمّى", () => {
