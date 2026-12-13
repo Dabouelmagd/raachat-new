@@ -376,8 +376,10 @@ file in one of your active artifacts doesn't include the … AD_ID permission.»
 - **Contact Info:** Name · Email · Phone — *Linked* — App Functionality
 - **User Content:** Photos/Videos · Audio · Messages · Other — *Linked* — App Functionality
 - **Identifiers:** User ID · Device ID — *Linked* — App Functionality
-- **Usage Data:** Product Interaction — *Linked* — App Functionality، و**أحداث إعلانات الأقل
-  من ١٨ = Not Linked** (معرّف مستعار بـ HMAC ليوم واحد — `routes/ads.ts`)
+- **Usage Data:** Product Interaction — *Linked* — App Functionality. ⚠️ **والإقرار واحد للنوع كله،
+  فهو Linked** — `AdEvent.userId` بيبقى المعرّف الحقيقي في **كل** حدث `shown` (للبالغ وللأقل من ١٨)
+  وفي نقرات البالغين؛ والمعرّف المستعار (HMAC ليوم واحد) **لنقر/إغلاق الأقل من ١٨ وحدها** — `routes/ads.ts`.
+  فإقرار Not Linked كان هيبقى **أقلّ من الحقيقة**
 - **Purchases:** Purchase History — *Linked* (لما البوابة توصّل)
 - **Other Data:** تاريخ الميلاد — *Linked* — App Functionality
 - **Tracking:** ❌ **مفيش تتبّع** — مفيش IDFA ولا ATT ولا أي SDK إعلانات أو تحليلات
