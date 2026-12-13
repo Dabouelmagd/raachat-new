@@ -26,3 +26,6 @@ mobile/android/.gradle/
 mobile/android/local.properties
 mobile/android/app/src/main/assets/public/
 mobile/android/app/src/main/res/xml/config.xml
+
+# لقطات المتجر المولَّدة بـ test/store-shots.mjs — ناتج مش مصدر
+store-shots-*/

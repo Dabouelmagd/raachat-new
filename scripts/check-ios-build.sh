@@ -16,7 +16,16 @@ cd "$(dirname "$0")/.."
 # آخر نسخة منشورة على App Store — **تتحدّث بعد كل رفعة ناجحة**، زي
 # `PUBLISHED_NAME` في `androidBuild.test.ts`. سقف قديم معناه إن رفعة برقم
 # مستهلَك تعدّي من هنا وآبل ترفضها بعد الرفع.
-PUBLISHED_IOS="1.7"
+#
+# 🔴 والرقم ده **يتقاس من آبل، مايتكتبش من الذاكرة**. كان مكتوبًا هنا `1.7`
+# من ملاحظة قديمة، فالحارس قارن `1.8 > 1.7` وطلّع ✅ **كاذبة** — وفحص آبل
+# نفسه هو اللي كشفها في ١٣ ديسمبر ٢٠٢٦:
+#   «CFBundleShortVersionString [1.8] must contain a higher version than
+#    that of the previously approved version [2.0.2]»
+# ومصدره الوحيد الموثوق هو **رسالة Validate/Upload من آبل** أو صفحة النسخ
+# في App Store Connect. (و`2.0.2` متسقة مع أندرويد اللي كان منشورًا عليه
+# `2.0.5` — فالمنصتان كانتا على نفس خط الترقيم و«1.7» كانت غلطًا أصلًا.)
+PUBLISHED_IOS="2.0.2"
 
 SYNC="mobile/ios/App/App/public"
 PBX="mobile/ios/App/App.xcodeproj/project.pbxproj"

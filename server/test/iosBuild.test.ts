@@ -284,7 +284,7 @@ describe("حارس حزمة iOS قبل الأرشفة", () => {
 
   /** شجرة ماك مصغّرة: الوظيفة والإعداد ومشروع Xcode والحزمة المتزامنة. */
   const tree = (over: { bundle?: string; pbxBundle?: string; version?: string; api?: boolean; synced?: boolean } = {}) => {
-    const { bundle = "com.datalife.raachat", pbxBundle = bundle, version = "1.8", api = true, synced = true } = over;
+    const { bundle = "com.datalife.raachat", pbxBundle = bundle, version = "2.1.2", api = true, synced = true } = over;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ios-guard-"));
     const put = (rel: string, body: string) => {
       fs.mkdirSync(path.join(dir, path.dirname(rel)), { recursive: true });
@@ -342,6 +342,30 @@ describe("حارس حزمة iOS قبل الأرشفة", () => {
     expect(r.out).toContain("cap sync ios");
   });
 
+  /** مقارنة نسخ ترتيبية: أول جزء مختلف هو اللي بيحكم (زي awk في السكربت). */
+  const cmpVer = (a: string, b: string) => {
+    const [x, y] = [a.split(".").map(Number), b.split(".").map(Number)];
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const d = (x[i] ?? 0) - (y[i] ?? 0);
+      if (d !== 0) return d;
+    }
+    return 0;
+  };
+
+  it("🔴 PUBLISHED_IOS ماينزلش تحت اللي آبل أكّدته", () => {
+    // ١٣ ديسمبر ٢٠٢٦: الحارس كان مكتوبًا فيه `1.7` من ملاحظة قديمة، فقارن
+    // `1.8 > 1.7` وطلّع ✅ **كاذبة**، وآبل رفضت الرفع بـ«previously approved
+    // version [2.0.2]». فالرقم ده بيتقاس من آبل مش من الذاكرة، والسطر ده
+    // بيمنع إنه يرجع لورا تاني لو حد «صلّحه» بالتخمين.
+    const APPLE_CONFIRMED = "2.0.2"; // من رسالة Validate نفسها
+    const pub = /PUBLISHED_IOS="([\d.]+)"/.exec(read(SCRIPT));
+    expect(pub, "مفيش PUBLISHED_IOS في السكربت").not.toBeNull();
+    expect(
+      cmpVer(pub![1], APPLE_CONFIRMED) >= 0,
+      `PUBLISHED_IOS (${pub![1]}) أقل من اللي آبل أكّدته (${APPLE_CONFIRMED})`,
+    ).toBe(true);
+  });
+
   it("🔴 النسخة المنشورة في السكربت = اللي في مشروع Xcode ناقص واحدة على الأقل", () => {
     // سقف قديم معناه إن رفعة برقم مستهلَك **تعدّي من الحارس** وآبل ترفضها بعد
     // الرفع — نفس درس `PLAY_MIN_VERSION_CODE`. فالسطر ده بيربط الاتنين.
@@ -350,10 +374,13 @@ describe("حارس حزمة iOS قبل الأرشفة", () => {
     expect(pub, "مفيش PUBLISHED_IOS في السكربت").not.toBeNull();
     const mv = /MARKETING_VERSION = ([\d.]+);/.exec(read(PBX));
     expect(mv, "مفيش MARKETING_VERSION في مشروع Xcode").not.toBeNull();
-    const n = (v: string) => v.split(".").map(Number);
-    const [a, b] = [n(mv![1]), n(pub![1])];
-    const bigger = a.some((x, i) => x > (b[i] ?? 0)) && !a.some((x, i) => x < (b[i] ?? 0));
-    expect(bigger, `نسخة المشروع ${mv![1]} لازم تكون أعلى من المنشورة ${pub![1]}`).toBe(true);
+    // 🔴 المقارنة **ترتيبية**: أول جزء مختلف هو اللي بيحكم — زي awk اللي في
+    // السكربت نفسه بالظبط. النسخة الأولى من السطر ده كانت «كل جزء أكبر أو
+    // يساوي، وواحد على الأقل أكبر»، وهي بترفض `2.1.2` مقابل `1.9` **وهي
+    // أعلى فعلًا** (لأن 1 < 9 في الجزء التاني). العطل ده بان في تجربة
+    // ارتداد، مش في تشغيل عادي — لأنه بالصدفة بيدّي نتيجة صح على
+    // `2.1.2` مقابل `2.0.2`.
+    expect(cmpVer(mv![1], pub![1]) > 0, `نسخة المشروع ${mv![1]} لازم تكون أعلى من المنشورة ${pub![1]}`).toBe(true);
   });
 
   it("خطوة الفحص مكتوبة في التوثيق قبل الأرشفة", () => {
