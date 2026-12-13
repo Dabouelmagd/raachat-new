@@ -10,6 +10,57 @@ const pages = [
   { file: "terms", label: "شروط الاستخدام" },
 ];
 
+/**
+ * **تنبيه المسوّدة: الفحص على السبب مش على وجود الصندوق.**
+ *
+ * المحامي راجع كل حاجة (١٣ ديسمبر ٢٠٢٦) فجملة «ولم تُراجَع هذه الصفحة بعد من
+ * محامٍ مختص» بقت **غلطًا منشورًا** واتشالت من الأربعة. والشروط ومعايير المجتمع
+ * سبب تنبيههما كان المراجعة **وبس** فاتشال الصندوق بالكامل؛ والخصوصية وطلبات
+ * البيانات لسه فيهما تنبيه سببه الوحيد **إن مسؤول حماية البيانات لم يُعيَّن**
+ * (إجراءات الترخيص جارية عند الجهة المسؤولة — داليا ٥ نوفمبر و١٣ ديسمبر).
+ *
+ * فليه الفحص بالشكل ده بالظبط:
+ * - `toBeVisible()` لوحده كان بيعدّي على **أي** نصّ جوّه الصندوق، ومنها الجملة
+ *   الكاذبة نفسها — يعني الحارس القديم مكانش بيحرس المعنى، كان بيحرس عنصرًا.
+ * - وصندوق بلا سبب مكتوب فيه بيتقرا كأن المستند **كله** غير مراجَع، وده أسوأ من
+ *   غيابه: مراجع آبل بيدوس رابط سياسة الخصوصية في بند ٥٫١٫١ ويقراها.
+ * - والخانة `[اسم مسؤول حماية البيانات]` هي اللي بتخلّي `fill-legal.mjs` يسيب
+ *   التنبيه مكانه (بيشيله لما مفيش خانات فاضية)، فالاتنين لازم يتمشّوا مع بعض:
+ *   خانة بلا تنبيه = صفحة بتنشر قوسًا فاضيًا بلا تفسير.
+ *
+ * ولو الاسم اتحدّد يومًا، الصح إن **الاسم يحلّ محلّ الخانة والتنبيه يتشال** —
+ * وساعتها الفحص ده يسقط ويقول كده، بدل ما يفضل بيحرس تنبيهًا بقى بلا سبب.
+ */
+const draftPages = [
+  { file: "privacy", label: "سياسة الخصوصية", draft: true },
+  { file: "data-requests", label: "طلبات البيانات", draft: true },
+  { file: "terms", label: "شروط الاستخدام", draft: false },
+  { file: "community", label: "معايير المجتمع", draft: false },
+];
+
+for (const p of draftPages) {
+  const what = p.draft ? "تنبيه الـDPO وحده" : "مفيش تنبيه مسوّدة";
+  test(`${p.label}: ${what} — ومفيش ادعاء إنها غير مراجَعة من محامٍ`, async ({ page }) => {
+    await page.goto(legalUrl(p.file));
+    const body = page.locator("body");
+
+    // الجملة دي بقت كاذبة في الأربعة — وممنوعة ترجع في أي نسخة
+    await expect(body).not.toContainText("لم تُراجَع");
+    await expect(body).not.toContainText(/reviewed by a lawyer/);
+
+    const draft = page.locator("#draft");
+    if (!p.draft) {
+      await expect(draft).toHaveCount(0);
+      return;
+    }
+    // التنبيه موجود، وسببه مكتوب فيه، والخانة اللي بيشاور عليها موجودة فعلًا
+    await expect(draft).toBeVisible();
+    await expect(draft).toContainText("لم يُعيَّن بعد مسؤول حماية البيانات");
+    await expect(draft).toContainText(/data protection officer has not been appointed/);
+    await expect(body).toContainText("[اسم مسؤول حماية البيانات]");
+  });
+}
+
 for (const p of pages) {
   test.describe(p.label, () => {
     test.beforeEach(async ({ page }) => { await page.goto(legalUrl(p.file)); });
@@ -31,9 +82,9 @@ for (const p of pages) {
       await expect(body).toContainText(/self-declaration/);
     });
 
-    test("بتوضّح حدود المحفظة لحد ٢١ وتنبيه المسوّدة", async ({ page }) => {
+    // تنبيه المسوّدة بقى له حارسه الخاص فوق (بقى مختلفًا من صفحة للتانية)
+    test("بتوضّح حدود المحفظة لحد ٢١", async ({ page }) => {
       await expect(page.locator("body")).toContainText("٢١");
-      await expect(page.locator("#draft")).toBeVisible();
     });
 
     test("النسختين العربية والإنجليزية موجودين ومفيش تمدد أفقي على الموبايل", async ({ page }) => {
@@ -93,7 +144,6 @@ test("معايير المجتمع فيها بند CSAE صريح وجهة اتص�
   await expect(body).toContainText(/Child sexual abuse and exploitation/);
   await expect(body).toContainText(/مسؤولًا لسلامة الأطفال|مسؤول سلامة الأطفال/);
   await expect(body).toContainText(/child safety contact/);
-  await expect(page.locator("#draft")).toBeVisible(); // لسه مسوّدة لحد المحامي
 });
 
 /**
