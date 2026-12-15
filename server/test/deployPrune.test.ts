@@ -217,3 +217,37 @@ describe("deploy-rachat.sh — استثناء الاختبارات", () => {
     expect(buildsApi(["docs/gaps.md"])).toBe(false);
   });
 });
+
+/**
+ * 🔴 و`caddy` عنده `depends_on: [api]` — فتسمية `caddy` وحدها **بتبني الـapi
+ * معاها** (اتقاس على نشرة `92ce673`: القرار طبع «بناء وتشغيل: caddy» واللوج
+ * طلّع مراحل الـapi وصدّر `rachat-api:latest`، وحاوية الـapi اتعمل لها
+ * **إعادة إنشاء** — `Started` مش `Running`).
+ *
+ * ونتيجته على قرار البناء: **الاستثناء بيوفّر فعلًا لما `SVC` تطلع فاضية
+ * بالكامل** (فرع «مفيش حاجة تتبني» بيخرج قبل أي بناء) — أما لو `caddy` دخلت
+ * لأي سبب، الـapi جايّ وراها مهما استثنينا. فاستثناء `server/test/` قيمته
+ * الحقيقية في النشرة اللي **كلها** اختبارات سيرفر، مش في تقليل الخدمات.
+ *
+ * والحارس مشروط بمصدره: لو `depends_on` اتشال يومًا، الفحص بيسقط ويقول إن
+ * الفرضية اتغيّرت بدل ما يفضل التعليق فوق بيوصف حاجة بقت غلط (درس
+ * `OUR_DOMAINS` و`retentionDisclosure`).
+ */
+describe("deploy-rachat.sh — سلسلة depends_on", () => {
+  const compose = fs.readFileSync(path.join(ROOT, "docker-compose.prod.yml"), "utf8");
+
+  it("🔴 caddy لسه معتمد على api (فرضية التعليق)", () => {
+    const block = /^ {2}caddy:$([\s\S]*?)(?=^ {2}[a-z][\w-]*:$)/m.exec(compose);
+    expect(block, "مش لاقي خدمة caddy في compose").toBeTruthy();
+    expect(
+      block![1],
+      "caddy ماعادش معتمد على api — يبقى تسمية caddy وحدها بقت مابتبنيش الـapi، والتعليق فوق محتاج يتحدّث",
+    ).toMatch(/depends_on:\s*\[\s*api\s*\]/);
+  });
+
+  it("الخدمتان لسه الوحيدتين اللي ليهما بناء", () => {
+    const built = [...compose.matchAll(/^ {2}([a-z][\w-]*):\n(?:(?! {2}[a-z])[\s\S])*?^ {4}build:/gm)]
+      .map((m) => m[1]);
+    expect(built.sort(), "خدمة جديدة ليها build — قرار البناء محتاج يشوفها").toEqual(["api", "caddy"]);
+  });
+});
