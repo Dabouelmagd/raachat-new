@@ -90,7 +90,7 @@ jobs:
         run: node site-check.mjs ../site/index.html
       - name: ارفع تقرير الفشل
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-report
           path: |

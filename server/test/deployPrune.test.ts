@@ -219,6 +219,64 @@ describe("deploy-rachat.sh — استثناء الاختبارات", () => {
 });
 
 /**
+ * و`scripts/` اتضاف لاستثناءات قرار الـcaddy في ١٥ ديسمبر ٢٠٢٦ (بموافقة داليا):
+ * السكربتات بتتشغّل على **المضيف** من نسخة الريبو ومش جوه أي صورة، وحتى اللي
+ * بيتنفّذ جوه الحاوية (`scripts/lib/*.mjs`) بيتمرّر من **stdin** فبيتقرا من
+ * الريبو وقت التشغيل. وقبل الاستثناء ده نشرة سكربت كانت تبني الواجهة واللوحة
+ * **وتعيد تشغيل الـAPI الحيّ** (سلسلة `depends_on`) بلا أي أثر يشوفه مستخدم —
+ * وده اللي حصل فعلًا في نشرة `92ce673`.
+ *
+ * والحكم هنا **بتشغيل شرط السكربت نفسه** بـ`sh`، مش على شكل النصّ.
+ */
+describe("deploy-rachat.sh — استثناء السكربتات", () => {
+  const SH = fs.readFileSync(path.join(ROOT, "scripts/deploy-rachat.sh"), "utf8");
+  const caddyRule = /grep -qvE '([^']+)' && SVC="\$SVC caddy"/.exec(SH);
+
+  it("🔴 الحارس لقى شرط البناء أصلًا (وإلا بيعدّي على نصّ فاضي)", () => {
+    expect(caddyRule, "مش لاقي شرط بناء caddy").toBeTruthy();
+  });
+
+  const buildsCaddy = (files: string[]) =>
+    spawnSync("sh", ["-c", `printf '%s\\n' "$@" | grep -qvE '${caddyRule![1]}'`, "sh", ...files], {
+      encoding: "utf8",
+    }).status === 0;
+
+  it("السكربتات وحدها: مفيش بناء", () => {
+    expect(buildsCaddy(["scripts/deploy-rachat.sh"])).toBe(false);
+    expect(buildsCaddy(["scripts/lib/drivemark.sh", "scripts/monitor.sh"])).toBe(false);
+    expect(buildsCaddy(["scripts/set-vapid.sh", "docs/gaps.md", "CLAUDE.md"])).toBe(false);
+  });
+
+  it("🔴 السكربتات مع الواجهة: بناء (الواجهة هي السبب)", () => {
+    expect(buildsCaddy(["scripts/monitor.sh", "src/App.tsx"])).toBe(true);
+    expect(buildsCaddy(["scripts/monitor.sh", "admin/src/api.js"])).toBe(true);
+    // والاستثناء بالمجلد — مش أي اسم بيبدأ بـ`scripts`
+    expect(buildsCaddy(["scriptsbackup/x.sh"])).toBe(true);
+  });
+
+  /**
+   * 🔴 والحارس مشروط بفرضيته: الاستثناء صالح **لأن** مفيش سكربت بيدخل أي صورة.
+   * فلو اتضاف يومًا `COPY scripts …` لأي `Dockerfile`، الفحص ده بيسقط ويقول إن
+   * الفرضية اتغيّرت — بدل ما الاستثناء يفضل ساريًا على كود بقى محتاج بناء
+   * (نفس درس `OUR_DOMAINS` و`retentionDisclosure`).
+   */
+  it("🔴 مفيش `COPY` لـ`scripts/` في أي صورة (فرضية الاستثناء)", () => {
+    const dockerfiles = ["Dockerfile.web", "server/Dockerfile"];
+    for (const df of dockerfiles) {
+      const text = fs.readFileSync(path.join(ROOT, df), "utf8");
+      const copies = [...text.matchAll(/^\s*(?:COPY|ADD)\s+(.+)$/gm)].map((m) => m[1]);
+      expect(copies.length, `${df}: مفيش ولا سطر COPY اتقرا`).toBeGreaterThan(0);
+      for (const line of copies) {
+        expect(
+          /(^|[\s/])scripts([\s/]|$)/.test(line),
+          `${df}: فيه COPY لـscripts (\`${line.trim()}\`) — الاستثناء في deploy-rachat.sh بقى غلط`,
+        ).toBe(false);
+      }
+    }
+  });
+});
+
+/**
  * 🔴 و`caddy` عنده `depends_on: [api]` — فتسمية `caddy` وحدها **بتبني الـapi
  * معاها** (اتقاس على نشرة `92ce673`: القرار طبع «بناء وتشغيل: caddy» واللوج
  * طلّع مراحل الـapi وصدّر `rachat-api:latest`، وحاوية الـapi اتعمل لها

@@ -365,15 +365,23 @@ describe("نسخ الـactions على Node 24", () => {
     checkout: 5,
     "setup-node": 5,
     "setup-java": 5,
+    // ✅ اتضاف في ١٥ ديسمبر ٢٠٢٦ بموافقة داليا بعد قياس الفرق v4↔v6 من
+    // المانيفستين نفسيهما: **نفس السبع مدخلات بالظبط** (`name` · `path` ·
+    // `if-no-files-found` · `retention-days` · `compression-level` ·
+    // `overwrite` · `include-hidden-files`) و**نفس التلات مخرجات**
+    // (`artifact-id` · `artifact-url` · `artifact-digest`)، والفرق الوحيد في
+    // `action.yml` هو `using: node20` ← `node24`. و**٦ مش ٥** لأن v5 لسه
+    // node20. وشرط v6 الوحيد Actions Runner ‏2.327.1+ وهو موجَّه لأصحاب
+    // الرنرات الخاصة — إحنا على `ubuntu-24.04` المثبّت فمتحقِّق أصلًا.
+    "upload-artifact": 6,
   };
 
   /**
-   * ⏸️ `upload-artifact` مستثنى **بقرار مش بسهو**: أقل major عليه node24 هو
-   * **v6** (v5 لسه node20)، وهو اللي بيسلّم الـAPK والـAAB اللي بيتنزّلوا
-   * للمتجر — فقفزة major عليه بتلمس **طريق الإصدار نفسه** (أسماء الـartifacts
-   * ثابتة و`gh run download` بيعتمد عليها). مستني قرار داليا.
+   * قايمة الاستثناء: action بـmajor على Node 20 **بقرار موثَّق**. فاضية
+   * النهاردة — وده المقصود: مفيش استثناء مفتوح. ومدخل جديد فيها لازم يتكتب
+   * معاه سببه، والفحص تحت بيرفضه لو بقى ميتًا.
    */
-  const KNOWN_NODE20 = ["upload-artifact"];
+  const KNOWN_NODE20: string[] = [];
 
   /** كل `uses: actions/<اسم>@v<رقم>` في كل الوظائف، بعد شيل التعليقات */
   const pins = files.flatMap((f) => {

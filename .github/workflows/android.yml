@@ -158,7 +158,7 @@ jobs:
           test "$SIZE" -gt 1000000
           unzip -l "$APK" | grep -q "assets/public/index.html"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: raachat-apk
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
@@ -290,7 +290,7 @@ jobs:
           jarsigner -verify "$AAB" | grep -q "jar verified"
           echo "AAB-SIGNED"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: inputs.aab
         with:
           name: raachat-aab

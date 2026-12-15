@@ -72,9 +72,17 @@ if [ "${FORCE:-0}" = "1" ] || [ "$KNOWN" = 0 ]; then SVC="api caddy"; else
   # `deploy/Caddyfile` **وبس** — فاختبارات الواجهة مش جوه أي صورة، وتبعياتها في
   # `test/package.json` لوحدها عن قصد. وقبل الاستثناء ده أي تعديل في اختبار كان
   # بيعيد بناء الواجهة **واللوحة** بلا أي أثر يشوفه مستخدم.
-  echo "$CHANGED" | grep -qvE '^(server/|docs/|site/|mobile/|test/|\.github/|\.env\.production\.example$|.*\.md$)' && SVC="$SVC caddy"
+  #
+  # و`scripts/` اتضاف في ١٥ ديسمبر ٢٠٢٦ بنفس المنطق: مفيش `COPY` لـ`scripts/` في
+  # أي من الـ`Dockerfile`s، والسكربتات بتتشغّل على **المضيف** من نسخة الريبو؛ حتى
+  # اللي بيتنفّذ جوه الحاوية (`scripts/lib/*.mjs`) بيتمرّر من **stdin**
+  # (`node --input-type=module - < …`) فبيتقرا من الريبو وقت التشغيل مش من الصورة.
+  # و`deploy-rachat.sh` نفسه بيعيد تشغيل نفسه من النسخة الجديدة (`RACHAT_REEXEC`).
+  # وقبل الاستثناء ده أي تعديل في سكربت كان بيبني الواجهة واللوحة **ويعيد تشغيل
+  # الـAPI الحيّ** (`depends_on` تحت) بلا أي أثر يشوفه مستخدم.
+  echo "$CHANGED" | grep -qvE '^(server/|docs/|site/|mobile/|test/|scripts/|\.github/|\.env\.production\.example$|.*\.md$)' && SVC="$SVC caddy"
 fi
-[ -z "$SVC" ] && { echo "✅ مفيش حاجة تتبني (توثيق/موقع/موبايل/CI)"; echo "$NEW" > "$STATE"; exit 0; }
+[ -z "$SVC" ] && { echo "✅ مفيش حاجة تتبني (توثيق/موقع/موبايل/CI/سكربتات/اختبارات)"; echo "$NEW" > "$STATE"; exit 0; }
 echo "↪ بناء وتشغيل:$SVC"
 $DC up -d --build $SVC
 # باقي الخدمات (db / backup) لازم تفضل شغّالة: بدون بناء
