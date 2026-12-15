@@ -193,6 +193,20 @@
   .card .ico{width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
     background:rgba(225,82,62,.12); margin-bottom:14px}
 
+  /* ——— شريط الأرقام ———
+     أربعة أرقام مقروءة من الكود نفسه (سقف الغرفة، عدد الملصقات، لغات الترجمة،
+     وغياب حدّ لأعضاء المجموعة). بيدّي القسم نقطة ترسي عليها العين قبل تسعة
+     كروت متشابهة في الوزن. عمودان عند 700px وعمود واحد عند 380px عشان الرقم
+     الكبير مايتزنقش على 320. */
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:30px}
+  .stat{background:var(--surface-2t); border:1px solid var(--line); border-radius:14px;
+    padding:18px 14px; text-align:center; min-width:0}
+  .stat b{display:block; font-family:var(--font); font-weight:900; color:var(--gold);
+    font-size:clamp(20px,3.4vw,27px); line-height:1.15}
+  .stat span{display:block; color:var(--muted); font-size:13px; margin-top:7px; text-wrap:balance}
+  @media (max-width:700px){ .stats{grid-template-columns:1fr 1fr} }
+  @media (max-width:380px){ .stats{grid-template-columns:1fr} }
+
   /* ——— خطوات التشغيل ——— */
   .steps{counter-reset:s; display:grid; gap:12px; margin-top:34px}
   .step{display:flex; gap:16px; background:var(--surface-t); border:1px solid var(--line); border-radius:16px; padding:20px 22px; min-width:0}
@@ -264,6 +278,7 @@
   .fact svg{flex:0 0 auto; margin-top:4px}
   .fact b{font-weight:700}
   .fact span{color:var(--muted); font-size:14px; display:block}
+  .fact span + span{margin-top:8px}
 
   /* ——— قريبًا ——— */
   .soon{background:var(--surface-2t); border:1px solid var(--line); border-radius:16px; padding:24px; margin-top:30px}
@@ -325,18 +340,18 @@
       <a href="#top">الرئيسية</a>
       <a href="#features">الميزات</a>
       <a href="#how">طريقة التشغيل</a>
-      <a href="#ads">للمعلنين</a>
-      <a href="#privacy">الخصوصية</a>
       <a href="#download">التنزيل</a>
+      <a href="#privacy">الخصوصية</a>
+      <a href="#ads">للمعلنين</a>
       <a href="#contact">اتصل بنا</a>
     </nav>
     <nav class="topnav t-en">
       <a href="#top-en">Home</a>
       <a href="#features-en">Features</a>
       <a href="#how-en">Getting started</a>
-      <a href="#ads-en">Advertise</a>
-      <a href="#privacy-en">Privacy</a>
       <a href="#download-en">Download</a>
+      <a href="#privacy-en">Privacy</a>
+      <a href="#ads-en">Advertise</a>
       <a href="#contact-en">Contact</a>
     </nav>
     <button class="langbtn" type="button" id="lang" aria-label="تبديل اللغة / Switch language">
@@ -396,11 +411,18 @@
     <h2>اللي شغّال في التطبيق فعلًا</h2>
     <p class="sub">كل حاجة مكتوبة تحت موجودة ومتجرَّبة. واللي لسه بيتجهّز مكتوب في آخر القسم بصراحة.</p>
 
+    <div class="stats">
+      <div class="stat"><b>بلا حدّ</b><span>لعدد أعضاء المجموعة</span></div>
+      <div class="stat"><b>٥٠</b><span>في الغرفة الصوتية في نفس الوقت</span></div>
+      <div class="stat"><b>٢٥</b><span>ملصقًا فرعونيًا مرسومًا مخصوص</span></div>
+      <div class="stat"><b>٤ لغات</b><span>ترجمة: عربي · إنجليزي · فرنسي · صيني</span></div>
+    </div>
+
     <div class="grid g3">
       <div class="card"><div class="ico">💬</div><h3>رسائل كاملة</h3>
         <p>نص وصوت ومرفقات، تعديل وحذف، ردود مقتبسة، تفاعلات، إعادة توجيه، وتمييز رسائل بنجمة. وعلامات التسليم تلاتة: اتبعتت · وصلت · اتقرت.</p></div>
       <div class="card"><div class="ico">📞</div><h3>مكالمات صوت وفيديو</h3>
-        <p>مكالمات مباشرة بين الأجهزة، متجرَّبة بين جهازين على شبكتين مختلفتين. والصوت مابيتسجّلش عندنا.</p></div>
+        <p>مكالمات مباشرة بين الأجهزة ومشفّرة من طرف إلى طرف — مابتمرّش على خوادمنا، والصوت مابيتسجّلش عندنا.</p></div>
       <div class="card"><div class="ico">👥</div><h3>مجموعات وقنوات</h3>
         <p><b>المجموعة مفيهاش حد لعدد الأعضاء</b> — تضمّ اللي انت عايزه. بأدوار ومشرفين، عام أو خاص مع اكتشاف المجموعات. والقنوات بثّ: المالك ينشر والمشتركون يقروا ويتفاعلوا.</p></div>
       <div class="card"><div class="ico">🎙️</div><h3>غرف صوتية</h3>
@@ -410,9 +432,9 @@
       <div class="card"><div class="ico"><svg class="eye" viewBox="0 0 32 20" aria-hidden="true"><path d="M1 10C8-1 24-1 31 10 24 21 8 21 1 10Z"/><circle cx="16" cy="10" r="3.4"/></svg></div><h3>ملصقات فرعونية</h3>
         <p>٢٥ ملصقًا مرسومًا مخصوص: أنوبيس وأبو الهول وعين حورس وكليوباترا ونفرتيتي والأهرام والفلوكة والفانوس وغيرها.</p></div>
       <div class="card"><div class="ico">🤝</div><h3>الأصدقاء</h3>
-        <p>ادعُ معارفك برابط واحد — من واتساب أو أي تطبيق تاني. <b>ومطابقة جهات الاتصال مش مفعّلة لحد دلوقتي</b>: بتعتمد على رقم متحقَّق منه برسالة نصية، والتحقق بالرسائل النصية لسه مش شغّال. ولما يشتغل، <b>الأرقام مابتتخزّنش عندنا ولا بتتسجّل في اللوج</b> — مطابقة وقتها وخلاص.</p></div>
+        <p>ادعُ معارفك برابط واحد — من واتساب أو أي تطبيق تاني. <b>ومطابقة جهات الاتصال مش مفعّلة لحد دلوقتي</b>: بتحتاج رقمًا متحقَّقًا برسالة نصية، والتحقق ده لسه مش شغّال. ولما يشتغل، <b>الأرقام مابتتخزّنش عندنا ولا بتتسجّل في اللوج</b>.</p></div>
       <div class="card"><div class="ico">🔤</div><h3>ترجمة سريعة</h3>
-        <p>ترجمة فورية لعبارات الكلام اليومي بين العربي والإنجليزي والفرنسي، شغّالة من غير إنترنت — قاموس جوه التطبيق.</p></div>
+        <p>بين العربي والإنجليزي والفرنسي والصيني. عبارات الكلام اليومي من قاموس جوه التطبيق — شغّال من غير إنترنت — والجُمل الكاملة من <b>خادم ترجمة على سيرفرنا</b>، يعني نصّ رسايلك مابيخرجش لأي شركة تانية.</p></div>
       <div class="card"><div class="ico">🎨</div><h3>الشكل على مزاجك</h3>
         <p>حجم الخط، ولون فقاعة الكلام، وخلفية الشات، ووضع ليلي ونهاري — وكله بيكبر مع النص عشان مايتقصّش على الشاشات الصغيرة.</p></div>
     </div>
@@ -421,9 +443,9 @@
       <h3>ولسه بيتجهّز — وده بالظبط وضعه النهاردة</h3>
       <ul>
         <li><span class="tag">قريبًا</span><span><b>المحفظة ودفع الفواتير:</b> الشاشة موجودة والشحن مقفول لحد ما نتوصّل بشريك دفع مرخّص. ومكتوب «قريبًا» جوه التطبيق نفسه — مفيش حد بيدخل ويرتدّ في آخر خطوة.</span></li>
-        <li><span class="tag">قريبًا</span><span><b>التسجيل برقم الموبايل:</b> دلوقتي التسجيل <b>بالإيميل</b>، لأن الرسائل القصيرة محتاجة تعاقد مع مجمّع مصري.</span></li>
+        <li><span class="tag">قريبًا</span><span><b>التسجيل برقم الموبايل:</b> إنشاء الحساب <b>بالإيميل</b>، لأن الرسائل القصيرة محتاجة تعاقد مع مجمّع مصري. وتقدر تضيف رقمك من شاشة الحساب وتدخل بيه بعد كده — وكود الدخول بيوصل على إيميلك.</span></li>
+        <li><span class="tag">قريبًا</span><span><b>إشعارات نسخة المتجر:</b> الإشعارات شغّالة لما تفتح رع شات من المتصفح وتحفظه على شاشتك الرئيسية، ولسه بتتجهّز جوه نسخة جوجل بلاي.</span></li>
         <li><span class="tag">قريبًا</span><span><b>نسخة الآيفون:</b> لسه بتتجهّز. التطبيق متاح دلوقتي على <b>جوجل بلاي</b>، ومن المتصفح على أي جهاز.</span></li>
-        <li><span class="tag">قريبًا</span><span><b>ترجمة الجمل الطويلة:</b> القاموس شغّال، والترجمة الآلية الكاملة لسه مش مفعّلة.</span></li>
       </ul>
     </div>
   </div>
@@ -447,6 +469,61 @@
         <h3>ابدأ محادثة أو انضم لمجموعة</h3>
         <p>افتح «اكتشف مجموعات» وانضم لمجموعة عامة، أو «اكتشف قنوات» واشترك في قناة، أو اعمل مجموعتك وابعت رابطها — ولمعارفك ابعت رابط الدعوة من شاشة «الأصدقاء».</p>
       </div></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="kicker">التنزيل</div>
+    <h2>نزّله من جوجل بلاي، أو شغّله من المتصفح</h2>
+    <p class="sub">التطبيق متاح على جوجل بلاي ومن المتصفح — ومكتوب تحت بالظبط إيه المتاح النهاردة وإيه اللي لسه جايّ.</p>
+    <div class="dl g2 grid">
+      <div class="dlcard live">
+        <h3>جوجل بلاي <span class="pill pill-live">متاح الآن</span></h3>
+        <p>النسخة الرسمية على المتجر — بتتثبّت بضغطة، والتحديثات بتوصلك تلقائي من غير ما تعمل حاجة.</p>
+        <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل من جوجل بلاي</a>
+      </div>
+      <div class="dlcard live">
+        <h3>من المتصفح <span class="pill pill-live">متاح الآن</span></h3>
+        <p>من غير تثبيت خالص، وشغّالة على الأندرويد والآيفون والكمبيوتر. وتقدر تحفظه على الشاشة الرئيسية فيفتح بأيقونته زي أي تطبيق.</p>
+        <a class="btn btn-line" href="https://app.raachateg.com">افتح رع شات</a>
+      </div>
+      <div class="dlcard">
+        <h3>آيفون وآيباد <span class="pill pill-soon">قريبًا</span></h3>
+        <p>نسخة الآيفون لسه بتتجهّز. لحد ما تنزل، افتح رع شات من سفاري وحفظه على الشاشة الرئيسية — بيشتغل كامل.</p>
+        <span class="btn btn-off" aria-disabled="true">آب ستور — قريبًا</span>
+      </div>
+      <div class="dlcard">
+        <h3>أندرويد (APK) <span class="pill pill-soon">للتجربة بس</span></h3>
+        <p>ملف تجربة موقّع بمفتاح تطوير — مش نسخة المتجر. لو عايز التطبيق عادي، نزّله من جوجل بلاي فوق؛ ده للتجربة أو لجهاز مفيهوش بلاي.</p>
+        <ol><li><b>لو نسخة جوجل بلاي متثبّتة على جهازك، شيلها الأول</b> — الملفان ليهما نفس اسم الحزمة وتوقيع مختلف، فتثبيت أي واحد منهما فوق التاني بيترفض.</li><li>نزّل الملف من الزرار تحت.</li><li>وافق على «السماح بالتثبيت من هذا المصدر» لما الجهاز يسأل.</li><li>التحديثات مش تلقائية هنا — كل نسخة جديدة بتتنزّل وتتثبّت بإيدك.</li></ol>
+        <a class="btn btn-line" href="https://github.com/Dabouelmagd/raachat-new/releases/latest/download/raachat.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل ملف APK</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <div class="kicker">الخصوصية والأمان</div>
+    <h2>اللي بنعمله فعلًا — ومش بنوعد بأكتر منه</h2>
+    <p class="sub">الحاجات دي كلها قابلة للتحقق من داخل التطبيق ومن صفحاتنا القانونية.</p>
+    <div class="facts">
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>مفيش أدوات تتبّع ولا إعلانات من شركات تانية.</b><span>ولا أداة تحليلات، ولا SDK إعلانات. مفيش حد تاني بيتفرّج على استخدامك.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>جهات اتصالك مابتتخزّنش.</b><span>بنطابقها لحظة ما تطلب، وبعدها مفيش أرقام محفوظة عندنا ولا مكتوبة في أي سجل.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>صوت المكالمات والغرف مابيتسجّلش.</b><span>لا تسجيل ولا تخزين لأي مكالمة أو غرفة صوتية.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>تحذف حسابك وتصدّر بياناتك بنفسك.</b><span>من جوه التطبيق — حذف نهائي بتأكيد، وتصدير لحسابك ورسائلك ومرفقاتك.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>حذف تلقائي بمدد معلنة.</b><span>أكواد التحقق والقصص المنتهية والجلسات القديمة بتتمسح لوحدها، والمدد مكتوبة في سياسة الخصوصية.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>حظر وإبلاغ، وفلتر محتوى، ومسار خاص لحماية الأطفال.</b><span>بلاغ «إيذاء طفل» له طابور منفصل وأعلى أولوية، والإجراء إغلاق نهائي وتبليغ الجهات المختصة.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3v4.5c0 3.6-2.6 6.4-6.5 7.5-3.9-1.1-6.5-3.9-6.5-7.5V5.5z" fill="none" stroke="#C9A227" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <div><b>الاتصال مشفّر في النقل (HTTPS و WSS)، والمكالمات مشفّرة من طرف إلى طرف.</b><span>المكالمات الصوتية والمرئية مشفّرة تمامًا من طرف إلى طرف ولا تمر على خوادم الشركة.</span><span>ومهم نكون صريحين في المقابل: <b>الرسائل النصية ليست مشفّرة من طرف إلى طرف</b> — يعني متخزّنة على السيرفر بتاعنا، فمتشاركش فيها بيانات شديدة الحساسية. وأي حد بيوعدك بغير كده عن تطبيقنا بيقول كلامًا مش صح.</span></div></div>
     </div>
   </div>
 </section>
@@ -487,61 +564,6 @@
         <p>السعر المتفق عليه هو الإجمالي، والضريبة <b>مستخرجة منه</b> مش مزوّدة عليه — فمفيش مبلغ مفاجئ في آخر الفاتورة.</p></div>
       <div class="card"><h3>مدد جاهزة وأكواد هدايا</h3>
         <p>شهر · ٣ شهور · ٦ شهور · سنة، والحجز بشهور كاملة عشان الفاتورة تبقى رقمًا واضحًا. وفيه أكواد هدايا للعروض الترويجية.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="privacy">
-  <div class="wrap">
-    <div class="kicker">الخصوصية والأمان</div>
-    <h2>اللي بنعمله فعلًا — ومش بنوعد بأكتر منه</h2>
-    <p class="sub">الحاجات دي كلها قابلة للتحقق من داخل التطبيق ومن صفحاتنا القانونية.</p>
-    <div class="facts">
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>مفيش أدوات تتبّع ولا إعلانات من شركات تانية.</b><span>ولا أداة تحليلات، ولا SDK إعلانات. مفيش حد تاني بيتفرّج على استخدامك.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>جهات اتصالك مابتتخزّنش.</b><span>بنطابقها لحظة ما تطلب، وبعدها مفيش أرقام محفوظة عندنا ولا مكتوبة في أي سجل.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>صوت المكالمات والغرف مابيتسجّلش.</b><span>لا تسجيل ولا تخزين لأي مكالمة أو غرفة صوتية.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>تحذف حسابك وتصدّر بياناتك بنفسك.</b><span>من جوه التطبيق — حذف نهائي بتأكيد، وتصدير لحسابك ورسائلك ومرفقاتك.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>حذف تلقائي بمدد معلنة.</b><span>أكواد التحقق والقصص المنتهية والجلسات القديمة بتتمسح لوحدها، والمدد مكتوبة في سياسة الخصوصية.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>حظر وإبلاغ، وفلتر محتوى، ومسار خاص لحماية الأطفال.</b><span>بلاغ «إيذاء طفل» له طابور منفصل وأعلى أولوية، والإجراء إغلاق نهائي وتبليغ الجهات المختصة.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3v4.5c0 3.6-2.6 6.4-6.5 7.5-3.9-1.1-6.5-3.9-6.5-7.5V5.5z" fill="none" stroke="#C9A227" stroke-width="1.8" stroke-linejoin="round"/></svg>
-        <div><b>الاتصال مشفّر في النقل (HTTPS و WSS)، والمكالمات مشفّرة من طرف إلى طرف.</b><span>المكالمات الصوتية والمرئية مشفّرة تمامًا من طرف إلى طرف ولا تمر على خوادم الشركة. ومهم نكون صريحين في المقابل: <b>الرسائل النصية ليست مشفّرة من طرف إلى طرف</b> — يعني متخزّنة على السيرفر بتاعنا، فمتشاركش فيها بيانات شديدة الحساسية. وأي حد بيوعدك بغير كده عن تطبيقنا بيقول كلامًا مش صح.</span></div></div>
-    </div>
-  </div>
-</section>
-
-<section id="download">
-  <div class="wrap">
-    <div class="kicker">التنزيل</div>
-    <h2>نزّله من جوجل بلاي، أو شغّله من المتصفح</h2>
-    <p class="sub">التطبيق متاح على جوجل بلاي ومن المتصفح — ومكتوب تحت بالظبط إيه المتاح النهاردة وإيه اللي لسه جايّ.</p>
-    <div class="dl g2 grid">
-      <div class="dlcard live">
-        <h3>جوجل بلاي <span class="pill pill-live">متاح الآن</span></h3>
-        <p>النسخة الرسمية على المتجر — بتتثبّت بضغطة، والتحديثات بتوصلك تلقائي من غير ما تعمل حاجة.</p>
-        <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل من جوجل بلاي</a>
-      </div>
-      <div class="dlcard live">
-        <h3>من المتصفح <span class="pill pill-live">متاح الآن</span></h3>
-        <p>من غير تثبيت خالص، وشغّالة على الأندرويد والآيفون والكمبيوتر. وتقدر تحفظه على الشاشة الرئيسية فيفتح بأيقونته زي أي تطبيق.</p>
-        <a class="btn btn-line" href="https://app.raachateg.com">افتح رع شات</a>
-      </div>
-      <div class="dlcard">
-        <h3>آيفون وآيباد <span class="pill pill-soon">قريبًا</span></h3>
-        <p>نسخة الآيفون لسه بتتجهّز. لحد ما تنزل، افتح رع شات من سفاري وحفظه على الشاشة الرئيسية — بيشتغل كامل.</p>
-        <span class="btn btn-off" aria-disabled="true">آب ستور — قريبًا</span>
-      </div>
-      <div class="dlcard">
-        <h3>أندرويد (APK) <span class="pill pill-soon">للتجربة بس</span></h3>
-        <p>ملف تجربة موقّع بمفتاح تطوير — مش نسخة المتجر. لو عايز التطبيق عادي، نزّله من جوجل بلاي فوق؛ ده للتجربة أو لجهاز مفيهوش بلاي.</p>
-        <ol><li><b>لو نسخة جوجل بلاي متثبّتة على جهازك، شيلها الأول</b> — الملفان ليهما نفس اسم الحزمة وتوقيع مختلف، فتثبيت أي واحد منهما فوق التاني بيترفض.</li><li>نزّل الملف من الزرار تحت.</li><li>وافق على «السماح بالتثبيت من هذا المصدر» لما الجهاز يسأل.</li><li>التحديثات مش تلقائية هنا — كل نسخة جديدة بتتنزّل وتتثبّت بإيدك.</li></ol>
-        <a class="btn btn-line" href="https://github.com/Dabouelmagd/raachat-new/releases/latest/download/raachat.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل ملف APK</a>
-      </div>
     </div>
   </div>
 </section>
@@ -620,11 +642,18 @@
     <h2>What the app actually does today</h2>
     <p class="sub">Everything listed here is built and tested. What is still being prepared is stated plainly at the end of this section.</p>
 
+    <div class="stats">
+      <div class="stat"><b>No limit</b><span>on how many people a group holds</span></div>
+      <div class="stat"><b>50</b><span>in one audio room at the same time</span></div>
+      <div class="stat"><b>25</b><span>pharaonic stickers drawn for this app</span></div>
+      <div class="stat"><b>4 languages</b><span>Arabic · English · French · Chinese</span></div>
+    </div>
+
     <div class="grid g3">
       <div class="card"><div class="ico">💬</div><h3>Full messaging</h3>
         <p>Text, voice notes and attachments; edit and delete; quoted replies, reactions, forwarding and starred messages. Three delivery states: sent · delivered · read.</p></div>
       <div class="card"><div class="ico">📞</div><h3>Voice and video calls</h3>
-        <p>Direct device-to-device calls, tested between two phones on two different networks. Call audio is never recorded on our side.</p></div>
+        <p>Direct device-to-device calls, end-to-end encrypted — they never pass through our servers, and call audio is never recorded on our side.</p></div>
       <div class="card"><div class="ico">👥</div><h3>Groups and channels</h3>
         <p><b>Groups have no member limit.</b> Roles and admins, public or private, with group discovery. Channels are broadcast: the owner posts, subscribers read and react.</p></div>
       <div class="card"><div class="ico">🎙️</div><h3>Audio rooms</h3>
@@ -634,9 +663,9 @@
       <div class="card"><div class="ico"><svg class="eye" viewBox="0 0 32 20" aria-hidden="true"><path d="M1 10C8-1 24-1 31 10 24 21 8 21 1 10Z"/><circle cx="16" cy="10" r="3.4"/></svg></div><h3>Pharaonic stickers</h3>
         <p>25 stickers drawn for this app: Anubis, the Sphinx, the Eye of Horus, Cleopatra, Nefertiti, the pyramids, a felucca, a fanous and more.</p></div>
       <div class="card"><div class="ico">🤝</div><h3>Find people you know</h3>
-        <p>Invite the people you know with a single link — over WhatsApp or anywhere else. <b>Contact matching is not switched on yet</b>: it relies on a phone number verified by SMS, and SMS verification is not live. When it is, <b>the numbers are never stored on our side and never written to any log</b> — matched in the moment, then gone.</p></div>
+        <p>Invite the people you know with a single link — over WhatsApp or anywhere else. <b>Contact matching is not switched on yet</b>: it needs a phone number verified by SMS, and that verification is not live. When it is, <b>the numbers are never stored on our side and never written to any log</b>.</p></div>
       <div class="card"><div class="ico">🔤</div><h3>Quick translation</h3>
-        <p>Instant translation of everyday phrases between Arabic, English and French, working offline from a dictionary inside the app.</p></div>
+        <p>Between Arabic, English, French and Chinese. Everyday phrases come from a dictionary inside the app — working offline — and full sentences from <b>a translation server of our own</b>, so the text of your messages never goes out to another company.</p></div>
       <div class="card"><div class="ico">🎨</div><h3>Make it yours</h3>
         <p>Text size, bubble color, chat background, and a light or dark mode — and the layout grows with the text instead of clipping it on small screens.</p></div>
     </div>
@@ -645,9 +674,9 @@
       <h3>Still being prepared — stated exactly as it stands</h3>
       <ul>
         <li><span class="tag">SOON</span><span><b>Wallet and bill payments:</b> the screen exists and top-up is closed until we connect a licensed payment partner. The app itself says "soon", so nobody walks through the flow and gets turned away at the last step.</span></li>
-        <li><span class="tag">SOON</span><span><b>Sign-up by mobile number:</b> registration is <b>by email</b> for now; SMS needs a contract with an Egyptian aggregator.</span></li>
+        <li><span class="tag">SOON</span><span><b>Sign-up by mobile number:</b> accounts are created <b>by email</b>, because SMS needs a contract with an Egyptian aggregator. You can add your number from the account screen afterwards and sign in with it — the code arrives by email.</span></li>
+        <li><span class="tag">SOON</span><span><b>Notifications in the store build:</b> notifications work when you open Raa Chat in the browser and add it to your home screen; inside the Google Play build they are still being prepared.</span></li>
         <li><span class="tag">SOON</span><span><b>The iPhone build:</b> still being prepared. The app is on <b>Google Play</b> today, and in the browser on any device.</span></li>
-        <li><span class="tag">SOON</span><span><b>Full sentence translation:</b> the phrase dictionary works; machine translation is not switched on yet.</span></li>
       </ul>
     </div>
   </div>
@@ -665,6 +694,61 @@
         <p>Your name, email, a password and your date of birth; a confirmation code arrives by email. The app is <b>for adults aged 18 and over</b>.</p></div></div>
       <div class="step"><div><h3>Start a chat or join a group</h3>
         <p>Open "Discover groups" to join a public one, or "Discover channels" to subscribe to a channel, or create your own group and share its link — and for the people you know, send your invite link from the Friends screen.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="download-en">
+  <div class="wrap">
+    <div class="kicker">DOWNLOAD</div>
+    <h2>Get it on Google Play, or run it in the browser</h2>
+    <p class="sub">The app is on Google Play and in the browser — below is exactly what is available today and what is still coming.</p>
+    <div class="dl g2 grid">
+      <div class="dlcard live">
+        <h3>Google Play <span class="pill pill-live">Available now</span></h3>
+        <p>The official store release — one tap to install, and updates reach you automatically with nothing to do.</p>
+        <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>Get it on Google Play</a>
+      </div>
+      <div class="dlcard live">
+        <h3>In the browser <span class="pill pill-live">Available now</span></h3>
+        <p>Nothing to install at all, and it works on Android, iPhone and desktop. Add it to your home screen and it opens with its own icon like any app.</p>
+        <a class="btn btn-line" href="https://app.raachateg.com">Open Raa Chat</a>
+      </div>
+      <div class="dlcard">
+        <h3>iPhone and iPad <span class="pill pill-soon">Soon</span></h3>
+        <p>The iPhone build is still being prepared. Until it lands, open Raa Chat in Safari and add it to your home screen — it works in full.</p>
+        <span class="btn btn-off" aria-disabled="true">App Store — soon</span>
+      </div>
+      <div class="dlcard">
+        <h3>Android (APK) <span class="pill pill-soon">Testing only</span></h3>
+        <p>A test file signed with a development key — not the store release. For the normal app, take it from Google Play above; this is for testing, or for a device without Play.</p>
+        <ol><li><b>If the Google Play version is installed on your device, uninstall it first</b> — the two share the same package name with different signatures, so installing either over the other is refused.</li><li>Download the file from the button below.</li><li>Allow installation from this source when the phone asks.</li><li>Updates are not automatic here — each new build is downloaded and installed by hand.</li></ol>
+        <a class="btn btn-line" href="https://github.com/Dabouelmagd/raachat-new/releases/latest/download/raachat.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>Download the APK</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy-en">
+  <div class="wrap">
+    <div class="kicker">PRIVACY AND SAFETY</div>
+    <h2>What we actually do — and nothing more than that</h2>
+    <p class="sub">All of this is verifiable from inside the app and from our published legal pages.</p>
+    <div class="facts">
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>No trackers and no third-party ads.</b><span>No analytics tool, no ad SDK. Nobody else is watching how you use it.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>Your contacts are not stored.</b><span>They are matched the moment you ask, and no number is kept on our side or written to any log.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>Call and room audio is never recorded.</b><span>No recording and no storage of any call or audio room.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>You can delete your account and export your data yourself.</b><span>From inside the app — permanent deletion with confirmation, and an export of your account, messages and attachments.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>Automatic deletion on published schedules.</b><span>Verification codes, expired stories and old sessions are swept automatically, and the retention periods are written in the privacy policy.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>Blocking, reporting, a content filter, and a dedicated child-safety path.</b><span>A child-safety report goes to its own queue at the highest priority; the action is permanent closure and a report to the competent authorities.</span></div></div>
+      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3v4.5c0 3.6-2.6 6.4-6.5 7.5-3.9-1.1-6.5-3.9-6.5-7.5V5.5z" fill="none" stroke="#C9A227" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <div><b>Encrypted in transit (HTTPS and WSS), and calls are end-to-end encrypted.</b><span>Voice and video calls are fully end-to-end encrypted and never pass through our servers.</span><span>And to be straight with you about the rest: <b>Text messages are not end-to-end encrypted</b>, so avoid sharing highly sensitive data in them — they are stored on our server. Anyone telling you otherwise about this app is wrong.</span></div></div>
     </div>
   </div>
 </section>
@@ -705,61 +789,6 @@
         <p>The agreed price is the total: VAT is <b>extracted from it</b>, never added on top — no surprise line at the bottom of the invoice.</p></div>
       <div class="card"><h3>Set durations and gift codes</h3>
         <p>One, three, six or twelve months, booked in whole months so the invoice is a clean number. Gift codes are available for promotions.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="privacy-en">
-  <div class="wrap">
-    <div class="kicker">PRIVACY AND SAFETY</div>
-    <h2>What we actually do — and nothing more than that</h2>
-    <p class="sub">All of this is verifiable from inside the app and from our published legal pages.</p>
-    <div class="facts">
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>No trackers and no third-party ads.</b><span>No analytics tool, no ad SDK. Nobody else is watching how you use it.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>Your contacts are not stored.</b><span>They are matched the moment you ask, and no number is kept on our side or written to any log.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>Call and room audio is never recorded.</b><span>No recording and no storage of any call or audio room.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>You can delete your account and export your data yourself.</b><span>From inside the app — permanent deletion with confirmation, and an export of your account, messages and attachments.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>Automatic deletion on published schedules.</b><span>Verification codes, expired stories and old sessions are swept automatically, and the retention periods are written in the privacy policy.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>Blocking, reporting, a content filter, and a dedicated child-safety path.</b><span>A child-safety report goes to its own queue at the highest priority; the action is permanent closure and a report to the competent authorities.</span></div></div>
-      <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3v4.5c0 3.6-2.6 6.4-6.5 7.5-3.9-1.1-6.5-3.9-6.5-7.5V5.5z" fill="none" stroke="#C9A227" stroke-width="1.8" stroke-linejoin="round"/></svg>
-        <div><b>Encrypted in transit (HTTPS and WSS), and calls are end-to-end encrypted.</b><span>Voice and video calls are fully end-to-end encrypted and never pass through our servers. And to be straight with you about the rest. <b>Text messages are not end-to-end encrypted</b>, so avoid sharing highly sensitive data in them — they are stored on our server. Anyone telling you otherwise about this app is wrong.</span></div></div>
-    </div>
-  </div>
-</section>
-
-<section id="download-en">
-  <div class="wrap">
-    <div class="kicker">DOWNLOAD</div>
-    <h2>Get it on Google Play, or run it in the browser</h2>
-    <p class="sub">The app is on Google Play and in the browser — below is exactly what is available today and what is still coming.</p>
-    <div class="dl g2 grid">
-      <div class="dlcard live">
-        <h3>Google Play <span class="pill pill-live">Available now</span></h3>
-        <p>The official store release — one tap to install, and updates reach you automatically with nothing to do.</p>
-        <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>Get it on Google Play</a>
-      </div>
-      <div class="dlcard live">
-        <h3>In the browser <span class="pill pill-live">Available now</span></h3>
-        <p>Nothing to install at all, and it works on Android, iPhone and desktop. Add it to your home screen and it opens with its own icon like any app.</p>
-        <a class="btn btn-line" href="https://app.raachateg.com">Open Raa Chat</a>
-      </div>
-      <div class="dlcard">
-        <h3>iPhone and iPad <span class="pill pill-soon">Soon</span></h3>
-        <p>The iPhone build is still being prepared. Until it lands, open Raa Chat in Safari and add it to your home screen — it works in full.</p>
-        <span class="btn btn-off" aria-disabled="true">App Store — soon</span>
-      </div>
-      <div class="dlcard">
-        <h3>Android (APK) <span class="pill pill-soon">Testing only</span></h3>
-        <p>A test file signed with a development key — not the store release. For the normal app, take it from Google Play above; this is for testing, or for a device without Play.</p>
-        <ol><li><b>If the Google Play version is installed on your device, uninstall it first</b> — the two share the same package name with different signatures, so installing either over the other is refused.</li><li>Download the file from the button below.</li><li>Allow installation from this source when the phone asks.</li><li>Updates are not automatic here — each new build is downloaded and installed by hand.</li></ol>
-        <a class="btn btn-line" href="https://github.com/Dabouelmagd/raachat-new/releases/latest/download/raachat.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>Download the APK</a>
-      </div>
     </div>
   </div>
 </section>
