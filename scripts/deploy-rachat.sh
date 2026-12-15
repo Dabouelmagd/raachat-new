@@ -52,7 +52,12 @@ fi
 # بناء اللازم بس: server/ → api ، باقي المشروع (src/public/admin/…) → caddy (الواجهة)
 SVC=""
 if [ "${FORCE:-0}" = "1" ] || [ "$KNOWN" = 0 ]; then SVC="api caddy"; else
-  echo "$CHANGED" | grep -q '^server/' && SVC="$SVC api"
+  # و`server/test/` مستثنى من قرار الـapi: `server/Dockerfile` بيعمل COPY لـ
+  # `package*.json` و`prisma` و`tsconfig*.json` و`src` **وبس** — فالاختبارات مش
+  # جوه الصورة أصلًا، وتعديلها كان بيعيد بناء الـapi بلا أي أثر (حصل في نشرة
+  # ١٣ ديسمبر ٢٠٢٦ وكلّف ١٪ من القرص المشترك). وأي ملف تاني تحت `server/`
+  # (ومنه `package.json` و`prisma/`) لسه بيبني.
+  echo "$CHANGED" | grep -E '^server/' | grep -qvE '^server/test/' && SVC="$SVC api"
   # `site/` مستثنى: الموقع التعريفي **ملفات ثابتة نجنكس بيقراها من نسخة الريبو
   # مباشرةً** ومش جوه أي صورة — فتعديله `git pull` وخلاص. من غير الاستثناء ده
   # أي تغيير كلمة فيه بيعيد بناء الواجهة (دقايق و~٥ جيجا كاش) بلا أي أثر.
@@ -61,7 +66,13 @@ if [ "${FORCE:-0}" = "1" ] || [ "$KNOWN" = 0 ]; then SVC="api caddy"; else
   # Capacitor بيتبنوا على GitHub مش هنا ومش جوه أي صورة، ووظائف الـCI مابتدخلش
   # صورة، والملف ده قالب. فمن غيرهم أي شغل على نسخ المتجر بيعيد بناء الواجهة
   # **بلا أي أثر** — والقرص مشترك (نشرة الواجهة ≈٥ جيجا كاش).
-  echo "$CHANGED" | grep -qvE '^(server/|docs/|site/|mobile/|\.github/|\.env\.production\.example$|.*\.md$)' && SVC="$SVC caddy"
+  #
+  # و`test/` اتضاف لهم في ١٥ ديسمبر ٢٠٢٦ بنفس المنطق بالظبط: `Dockerfile.web`
+  # بيعمل COPY لـ`index.html` وملفات الإعداد و`src` و`public` و`admin/*` و
+  # `deploy/Caddyfile` **وبس** — فاختبارات الواجهة مش جوه أي صورة، وتبعياتها في
+  # `test/package.json` لوحدها عن قصد. وقبل الاستثناء ده أي تعديل في اختبار كان
+  # بيعيد بناء الواجهة **واللوحة** بلا أي أثر يشوفه مستخدم.
+  echo "$CHANGED" | grep -qvE '^(server/|docs/|site/|mobile/|test/|\.github/|\.env\.production\.example$|.*\.md$)' && SVC="$SVC caddy"
 fi
 [ -z "$SVC" ] && { echo "✅ مفيش حاجة تتبني (توثيق/موقع/موبايل/CI)"; echo "$NEW" > "$STATE"; exit 0; }
 echo "↪ بناء وتشغيل:$SVC"

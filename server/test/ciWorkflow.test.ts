@@ -325,3 +325,107 @@ describe("نسخة الـrunner مثبّتة", () => {
     }
   });
 });
+
+/**
+ * 🔴 حارس على **نسخة كل action في الوظائف** — عطل Node 20 المؤجَّل.
+ *
+ * جيتهاب كانت بتطبع في كل تشغيلة: «Node.js 20 is deprecated. The following
+ * actions target Node.js 20 but are being forced to run on Node.js 24:
+ * actions/checkout@v4, actions/setup-node@v4». يعني شغّال النهاردة **بالعافية**:
+ * الـaction بيعلن `node20` في `action.yml` بتاعه، وجيتهاب بتشغّله على Node 24
+ * غصب — و**Node 20 اتشال فعلًا من الـrunners في ٢٣ سبتمبر ٢٠٢٦** ومعاه مفتاح
+ * التراجع `ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION`. فاللي فاضل هو الإجبار ده
+ * وحده، وأول ما يتشال الوظائف تبقى **حمرا بلا أي تغيير من عندنا** — نفس بصمة
+ * تحويل `ubuntu-latest` في ٢٦ أكتوبر بالظبط (نشرة خضرا ونشرة حمرا والسبب عندهم).
+ *
+ * ⚠️ ودرس في قراءة التحذير نفسه: **بيسمّي الـactions اللي اشتغلت في التشغيلة
+ * دي وحدها، مش اللي في الريبو.** فتحذير `ci.yml` مكانش فيه `setup-java` (مش
+ * موجود فيه أصلًا) ولا `upload-artifact` (مشروط بـ`if: failure()` فما اشتغلش)
+ * — والاتنين `node20` كمان. فالتصليح على اللي التحذير سمّاه وحده كان هيسيب
+ * التحذير يرجع أول ما وظيفة الأندرويد تشتغل: **نصّ تصليح بيتقرا تصليحًا كاملًا.**
+ */
+describe("نسخ الـactions على Node 24", () => {
+  const dir = path.join(ROOT, ".github/workflows");
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".yml") || f.endsWith(".yaml"));
+
+  /**
+   * أقل major بيعلن `node24` في `runs.using`. **متقاس من `action.yml` بتاع كل
+   * major نفسه في ١٥ ديسمبر ٢٠٢٦**، مش رقمًا مفترضًا:
+   *   checkout    v4=node20 · v5=node24
+   *   setup-node  v4=node20 · v5=node24
+   *   setup-java  v4=node20 · v5=node24
+   *   upload-artifact v4=node20 · **v5=node20** · v6=node24
+   * والمدخلات اللي الوظائف بتمرّرها (`node-version`/`cache`/
+   * `cache-dependency-path`/`distribution`/`java-version`) **كلها موجودة في
+   * v5** — فالقفزة مش بتكسر `with:` (اتفحصت واحدة واحدة قبل التعديل).
+   */
+  const MIN_MAJOR: Record<string, number> = {
+    checkout: 5,
+    "setup-node": 5,
+    "setup-java": 5,
+  };
+
+  /**
+   * ⏸️ `upload-artifact` مستثنى **بقرار مش بسهو**: أقل major عليه node24 هو
+   * **v6** (v5 لسه node20)، وهو اللي بيسلّم الـAPK والـAAB اللي بيتنزّلوا
+   * للمتجر — فقفزة major عليه بتلمس **طريق الإصدار نفسه** (أسماء الـartifacts
+   * ثابتة و`gh run download` بيعتمد عليها). مستني قرار داليا.
+   */
+  const KNOWN_NODE20 = ["upload-artifact"];
+
+  /** كل `uses: actions/<اسم>@v<رقم>` في كل الوظائف، بعد شيل التعليقات */
+  const pins = files.flatMap((f) => {
+    const wf = fs
+      .readFileSync(path.join(dir, f), "utf8")
+      .split("\n")
+      .filter((l) => !l.trim().startsWith("#"))
+      .join("\n");
+    return [...wf.matchAll(/uses:\s*actions\/([\w-]+)@v(\d+)/g)].map((m) => ({
+      file: f,
+      name: m[1],
+      major: Number(m[2]),
+    }));
+  });
+
+  it("🔴 الحارس لقى وظائف و`uses:` فعلًا (وإلا بيعدّي بلا معنى)", () => {
+    expect(files.length, "مفيش ولا ملف وظيفة اتقرا").toBeGreaterThanOrEqual(2);
+    expect(pins.length, "مفيش ولا `uses: actions/...` اتقرا").toBeGreaterThan(0);
+  });
+
+  it("🔴 مفيش action على major بيعلن Node 20", () => {
+    for (const p of pins) {
+      const min = MIN_MAJOR[p.name];
+      if (min === undefined) continue;
+      expect(
+        p.major,
+        `${p.file}: actions/${p.name}@v${p.major} لسه على Node 20 — لازم v${min} أو أحدث`,
+      ).toBeGreaterThanOrEqual(min);
+    }
+  });
+
+  /** والاستثناء مايتوسّعش: أي action جديد لازم يتصنّف بقرار، مش يعدّي في سكوت. */
+  it("🔴 كل action مستخدَم إما مفحوص أو مستثنى بسببه", () => {
+    const classified = [...Object.keys(MIN_MAJOR), ...KNOWN_NODE20];
+    for (const p of pins) {
+      expect(
+        classified,
+        `${p.file}: actions/${p.name} مش في MIN_MAJOR ولا في KNOWN_NODE20 — صنّفه`,
+      ).toContain(p.name);
+    }
+  });
+
+  /**
+   * ومدخل استثناء محدش بيستخدمه **بيسقّط الفحص**: سطر ميت بيدّي انطباع إن فيه
+   * قرار مفتوح وهو مقفول من زمان (نفس منطق `deadSkip` في `check-i18n`).
+   */
+  it("🔴 مفيش مدخل ميت في قايمة الاستثناء", () => {
+    for (const name of KNOWN_NODE20) {
+      expect(
+        pins.map((p) => p.name),
+        `actions/${name} مستثنى وهو مش مستخدَم في أي وظيفة — شيله من القايمة`,
+      ).toContain(name);
+    }
+  });
+});

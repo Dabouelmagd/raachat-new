@@ -142,3 +142,78 @@ describe("deploy-rachat.sh — اختيار الخدمات", () => {
     expect(buildsCaddy([".env.production.example.bak"])).toBe(true);
   });
 });
+
+/**
+ * 🔴 و`test/` و`server/test/` مستثنيان من قرار البناء (١٥ ديسمبر ٢٠٢٦).
+ *
+ * الدليل من الـ`Dockerfile`s نفسها مش من الافتراض: `Dockerfile.web` بيعمل COPY
+ * لـ`index.html` وملفات الإعداد و`src` و`public` و`admin/*` و`deploy/Caddyfile`
+ * **وبس**، و`server/Dockerfile` لـ`package*.json` و`prisma` و`tsconfig*.json` و
+ * `src` **وبس**. فالاختبارات مش جوه أي صورة — وتبعيات اختبارات الواجهة في
+ * `test/package.json` لوحدها **عن قصد** عشان ما تدخلش صورة الإنتاج.
+ *
+ * وقبل الاستثناء ده أي تعديل في اختبار كان بيعيد بناء الواجهة واللوحة (و
+ * `server/test/` بيعيد بناء الـapi) — دقايق وقرص على سيرفر مشترك، **بلا أي أثر
+ * يشوفه مستخدم**. حصل فعلًا في نشرة ١٣ ديسمبر ٢٠٢٦ وكلّف ١٪ من القرص (٧٦٪ ← ٧٧٪).
+ *
+ * ⚠️ والخطر في الاتجاه التاني **أوحش بكتير**: لو الشرط غلط ومنع بناءً لازم،
+ * الإنتاج يفضل على كود قديم و**النشر يقول ✅**. فالحكم هنا بتشغيل الشرطين
+ * نفسهما بـ`sh` على مجموعات ملفات حقيقية، ومنها الحالات المختلطة.
+ */
+describe("deploy-rachat.sh — استثناء الاختبارات", () => {
+  const SH = fs.readFileSync(path.join(ROOT, "scripts/deploy-rachat.sh"), "utf8");
+  const caddyRule = /grep -qvE '([^']+)' && SVC="\$SVC caddy"/.exec(SH);
+  const apiRule = /grep -E '([^']+)' \| grep -qvE '([^']+)' && SVC="\$SVC api"/.exec(SH);
+
+  it("🔴 الشرطان موجودان (وإلا الفحوص تحتهما بلا معنى)", () => {
+    expect(caddyRule, "مش لاقي شرط بناء caddy").toBeTruthy();
+    expect(apiRule, "مش لاقي شرط بناء api بالاستثناء").toBeTruthy();
+  });
+
+  const buildsCaddy = (files: string[]) =>
+    spawnSync("sh", ["-c", `printf '%s\\n' "$@" | grep -qvE '${caddyRule![1]}'`, "sh", ...files], {
+      encoding: "utf8",
+    }).status === 0;
+
+  const buildsApi = (files: string[]) =>
+    spawnSync(
+      "sh",
+      [
+        "-c",
+        `printf '%s\\n' "$@" | grep -E '${apiRule![1]}' | grep -qvE '${apiRule![2]}'`,
+        "sh",
+        ...files,
+      ],
+      { encoding: "utf8" },
+    ).status === 0;
+
+  it("اختبارات الواجهة وحدها: مفيش بناء", () => {
+    expect(buildsCaddy(["test/ui/auth.spec.ts"])).toBe(false);
+    expect(buildsCaddy(["test/site-check.mjs", "test/package.json"])).toBe(false);
+    expect(buildsCaddy(["test/ui/poll.spec.ts", "docs/gaps.md"])).toBe(false);
+  });
+
+  it("اختبارات الواجهة مع الواجهة: بناء (الواجهة هي السبب)", () => {
+    expect(buildsCaddy(["test/ui/auth.spec.ts", "src/App.tsx"])).toBe(true);
+    // والاستثناء بالمجلد — مش أي اسم بيبدأ بـ`test`
+    expect(buildsCaddy(["testbed/x.ts"])).toBe(true);
+  });
+
+  it("اختبارات السيرفر وحدها: مفيش بناء api", () => {
+    expect(buildsApi(["server/test/poll.test.ts"])).toBe(false);
+    expect(buildsApi(["server/test/a.test.ts", "server/test/b.test.ts"])).toBe(false);
+  });
+
+  it("🔴 أي تغيير حقيقي في السيرفر لسه بيبني api", () => {
+    expect(buildsApi(["server/src/routes/threads.ts"])).toBe(true);
+    expect(buildsApi(["server/package.json"])).toBe(true);
+    expect(buildsApi(["server/prisma/schema.prisma"])).toBe(true);
+    // المختلط: الاختبار مستثنى، والمصدر معاه هو اللي بيبني
+    expect(buildsApi(["server/test/poll.test.ts", "server/src/db.ts"])).toBe(true);
+  });
+
+  it("مفيش حاجة تحت server/: مفيش بناء api", () => {
+    expect(buildsApi(["src/App.tsx"])).toBe(false);
+    expect(buildsApi(["docs/gaps.md"])).toBe(false);
+  });
+});
