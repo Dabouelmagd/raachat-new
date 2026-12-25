@@ -49,11 +49,6 @@ const KNOWN_UNPASSED: Record<string, string> = {
   APP_URL: "بيرجع لأول أصل **غير محلّي** في CORS_ORIGIN (firstPublicOrigin) — الصح",
   PUBLIC_URL: "اختياري، مستخدم في روابط المرفقات بافتراضي سليم",
   ACCESS_TTL_MIN: "الافتراضي مقصود",
-  // ⏸️ مستني موافقة داليا على سطر في compose — تعديل `docker-compose.prod.yml`
-  // بيتطلّب طلب صريح. ومن غير السطر ده المفتاح **مابيوصلش للعملية** (درس
-  // RETENTION) فالإشعارات الأصلية بتفضل متوقفة وبيطلع تحذير في اللوج.
-  // أول ما السطر يتضاف، الاختبار اللي تحت بيفشّل المدخل ده ويخلّينا نشيله.
-  FCM_SERVICE_ACCOUNT: "⏸️ محتاج سطر في compose — مستني موافقة داليا (scripts/set-fcm-key.sh بيكشف غيابه ويقف)",
   REFRESH_TTL_DAYS: "الافتراضي مقصود",
   RATE_LIMIT: "الافتراضي = مفعّل؛ بيتقفل في الاختبارات بس",
   RING_TIMEOUT_MS: "الافتراضي ٤٥ ثانية مقصود",
@@ -71,7 +66,8 @@ describe("متغيرات الإنتاج توصل للكونتينر فعلًا",
       "GOOGLE_TRANSLATE_KEY",              // الترجمة المدفوعة (احتياطي)
       "LIBRETRANSLATE_URL",                // الترجمة المجانية — من غير السطر الخدمة شغّالة ومحدش بيكلّمها
       "STUN_URLS", "TURN_URLS", "TURN_SECRET", // المكالمات
-      "VAPID_PUBLIC", "VAPID_PRIVATE", "VAPID_SUBJECT", // الإشعارات
+      "VAPID_PUBLIC", "VAPID_PRIVATE", "VAPID_SUBJECT", // إشعارات المتصفح (Web Push)
+      "FCM_SERVICE_ACCOUNT",               // إشعارات التطبيق المثبَّت — Web Push مابيشتغلش جوه WebView
       "RETENTION",                         // الحذف التلقائي (الدرس الأصلي)
       "BANNED_WORDS",                      // فلتر المحتوى — كان ناقصًا لحد ١٤ أكتوبر
     ]) {

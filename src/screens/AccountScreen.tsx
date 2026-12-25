@@ -28,7 +28,14 @@ function ToggleRow({ label, value, onChange }: ToggleRowProps) {
   return (
     <div className="mb-2 flex items-center justify-between rounded-xl bg-rachat-card px-3.5 py-3">
       <span className="flex-1 text-xs text-rachat-papyrus">{label}</span>
+      {/* `role="switch"` + `aria-checked` + `aria-label` زي `Row` في شاشة
+          الإشعارات بالظبط. من غيرهم قارئ الشاشة بيقول «زرار» **بلا اسم ولا
+          حالة**: الاسم في `<span>` جنبه مش جوّه الزرار، فاللي بيستخدم قارئ شاشة
+          مايعرفش المفتاح ده بتاع إيه ولا هو مفتوح ولا مقفول. */}
       <button
+        role="switch"
+        aria-checked={value}
+        aria-label={label}
         onClick={() => onChange(!value)}
         className={`relative h-6 w-11 rounded-full transition-colors ${
           value ? "bg-gradient-to-br from-rachat-red to-rachat-coral" : "bg-neutral-500/60"

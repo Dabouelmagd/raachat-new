@@ -71,6 +71,15 @@ services:
       # المفتاح في `.env.production` ومن غير السطر ده مابيوصلش للعملية.
       # الضبط: bash scripts/set-evidence-key.sh
       EVIDENCE_KEY: ${EVIDENCE_KEY:-}
+      # حساب خدمة Firebase (FCM HTTP v1) كـ base64 — إشعارات التطبيق **المثبَّت**.
+      # Web Push مابيشتغلش جوه WebView (لا الـAPK ولا WKWebView)، فالمستخدم اللي
+      # نزّل التطبيق من المتجر **مايوصلوش ولا إشعار** مهما كان VAPID متضبطًا —
+      # والمتصفح مابيتأثرش بالمفتاح ده خالص (قناتان مستقلّتان).
+      # و**base64 عن قصد**: الملف فيه `private_key` بأسطر و`$`، وcompose بيفسّر
+      # `${…}` وقارئات `.env` بتقطع عند `#` (نفس سبب `SMS_HTTP`).
+      # وفاضي = الإشعارات الأصلية موقوفة (حالة معروفة مش عطل).
+      # الضبط: bash scripts/set-fcm-key.sh — بيفحص مع جوجل قبل أي كتابة ويتراجع.
+      FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
     volumes: [uploads:/app/uploads]
     expose: ["4000"]
 
