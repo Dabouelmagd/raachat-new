@@ -18,6 +18,7 @@ import PayScreen from "./screens/PayScreen";
 import AuthScreen from "./screens/AuthScreen";
 import { SideList } from "./components/Header";
 import { ContactsPrompt } from "./components/ContactsPrompt";
+import { PushPrompt } from "./push/PushPrompt";
 import FriendsScreen from "./screens/FriendsScreen";
 import CallsScreen from "./screens/CallsScreen";
 import CallScreen from "./screens/CallScreen";
@@ -118,7 +119,7 @@ function WideShell() {
 
 function Shell() {
   const wide = useWide();
-  return <>{wide ? <WideShell /> : <MobileShell />}<ContactsPrompt /></>;
+  return <>{wide ? <WideShell /> : <MobileShell />}<ContactsPrompt /><PushPrompt /></>;
 }
 
 function MobileShell() {

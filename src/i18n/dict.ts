@@ -3131,6 +3131,10 @@ export const DICT: Record<string, { zh?: string; fr?: string }> = {
   "zh": "开启",
   "fr": "Activer"
  },
+ "Turn on notifications": {
+  "zh": "开启通知",
+  "fr": "Activer les notifications"
+ },
  "Type": {
   "zh": "类型",
   "fr": "Type"

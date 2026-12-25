@@ -25,13 +25,6 @@ export default function NotificationsScreen() {
   const t = useT();
   const [pushState, setPushState] = usePushState();
   const lang = useLang();
-  const [msgs, setMsgs] = useState(true);
-  const [groups, setGroups] = useState(true);
-  const [calls, setCalls] = useState(true);
-  const [rooms, setRooms] = useState(false);
-  const [wallet, setWallet] = useState(true);
-  const [offers, setOffers] = useState(false);
-  const [preview, setPreview] = useState(true);
   const sound = useSoundEnabled();
   const vib = useVibrationEnabled();
   const ring = useRingtone();
@@ -116,16 +109,6 @@ export default function NotificationsScreen() {
           })}
         </div>
 
-        <p className="mb-2 mt-4 text-[11px] font-bold text-neutral-500">{t("الدردشة", "Chat")}</p>
-        <Row label={t("رسائل المحادثات", "Chat messages")} value={msgs} onChange={setMsgs} />
-        <Row label={t("رسائل المجموعات", "Group messages")} value={groups} onChange={setGroups} />
-        <Row label={t("المكالمات", "Calls")} value={calls} onChange={setCalls} />
-        <Row label={t("إظهار نص الرسالة في الإشعار", "Show message text in notifications")} hint={t("إن أوقفته سيظهر «رسالة جديدة» فقط", "If off, only \"New message\" is shown")} value={preview} onChange={setPreview} />
-
-        <p className="mb-2 mt-4 text-[11px] font-bold text-neutral-500">{t("الغرف والخدمات", "Rooms & services")}</p>
-        <Row label={t("الغرف الصوتية التي تتابعها", "Voice rooms you follow")} value={rooms} onChange={setRooms} />
-        <Row label={t("عمليات المحفظة والفواتير", "Wallet & billing activity")} value={wallet} onChange={setWallet} />
-        <Row label={t("العروض والخصومات", "Offers & discounts")} value={offers} onChange={setOffers} />
       </div>
     </div>
   );
