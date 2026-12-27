@@ -24,6 +24,16 @@ set -uo pipefail
 command -v docker >/dev/null 2>&1 || { echo "docker not found"; exit 1; }
 docker info >/dev/null 2>&1 || { echo "docker daemon not reachable"; exit 1; }
 
+# بايتات → وحدة مقروءة. نفس أعتاب الـawk في القسم ٣ عشان الأرقام تتقارن.
+human_bytes() {
+  awk -v b="$1" 'BEGIN{
+    if (b <= 0)           { print "-"; exit }
+    if (b >= 1000000000)  { printf "%.2f GB\n", b / 1000000000; exit }
+    if (b >= 1000000)     { printf "%.0f MB\n", b / 1000000; exit }
+    printf "%.0f kB\n", b / 1000
+  }'
+}
+
 echo "=== Docker disk report ==="
 echo "host: $(hostname)"
 echo "date: $(date -u '+%FT%T') UTC"
@@ -96,8 +106,13 @@ echo
 if [ -n "$DANGLING" ]; then
   printf '%s\n' "$DANGLING" | head -12 | while read -r id; do
     [ -n "$id" ] || continue
-    sz=$(docker images --format '{{.ID}} {{.Size}}' 2>/dev/null | awk -v i="$id" '$1 == i {print $2; exit}')
-    echo "  [$id] ${sz:-?}"
+    # 🔴 الحجم من `image inspect` مش من `docker images`: الصور المعلّقة اللي
+    # BuildKit بيعملها (مانيفست وإثبات) **مابتظهرش في `docker images` أصلًا**
+    # — عشان كده عدّ القسم ٢ أكبر من صفوف القسم ٣ — فالبحث جوّاها كان بيرجّع
+    # فاضي ويطبع `?` على صورة موجودة وحجمها معروف.
+    sz=$(docker image inspect "$id" --format '{{.Size}}' 2>/dev/null || true)
+    if [ -n "$sz" ]; then sz=$(human_bytes "$sz"); else sz="?"; fi
+    echo "  [$id] $sz"
     docker image history "$id" --no-trunc --format '{{.CreatedBy}}' 2>/dev/null \
       | grep -v '^#' | head -4 | cut -c1-150 | sed 's/^/      /' || true
     echo
@@ -106,5 +121,32 @@ fi
 
 echo "--- [6] running containers ---"
 docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}' 2>/dev/null || true
+echo
+
+# 🔴 **القسم ده هو اللي بيمسك العطل اللي باقي التقرير مابيشوفهوش.**
+# عمود IMAGE اللي فيه ١٢ حرفًا ستّ‑عشريًا معناه إن الحاوية بتشاور على صورتها
+# **بالمعرّف**. ولو الصورة دي بلا وسم، أي `prune` بيشيلها أول ما الحاوية تقف
+# — والحاوية ماتقومش تاني إلا ببناء جديد. حصل فعلًا: `homeme-frontend` كانت
+# كده يوم ٢٧ ديسمبر ٢٠٢٦ ونجت **بالصدفة** إنها كانت شغّالة وقت الـprune.
+# والحكم هنا **بفحص فعلي** (`image inspect`) مش بالشكل: الحاوية ممكن تكون
+# اتعملت بالمعرّف والصورة ليها وسم عادي، فكتابة «untagged» على الشكل وحده
+# بتبقى ادعاءً كاذبًا.
+echo "--- [7] containers referencing their image by id ---"
+BY_ID=$(docker ps --format '{{.Names}}\t{{.Image}}' 2>/dev/null \
+  | awk -F'\t' '$2 ~ /^[0-9a-f]{12}$/ {print $1 "\t" $2}' || true)
+if [ -z "$BY_ID" ]; then
+  echo "  none"
+else
+  printf '%s\n' "$BY_ID" | while IFS="$(printf '\t')" read -r cname cimg; do
+    [ -n "$cimg" ] || continue
+    tags=$(docker image inspect "$cimg" --format '{{join .RepoTags ","}}' 2>/dev/null || true)
+    case "$tags" in
+      ""|"<none>:<none>")
+        echo "  $cname -> $cimg  UNTAGGED - any prune removes it once this container stops" ;;
+      *)
+        echo "  $cname -> $cimg  tagged: $tags" ;;
+    esac
+  done
+fi
 echo
 echo "=== end of report (nothing was changed) ==="
