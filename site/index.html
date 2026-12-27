@@ -177,7 +177,10 @@
   section,.hero{scroll-margin-top:112px}
   section{border-bottom:1px solid var(--line)}
   section .wrap{padding-block:56px}
-  .kicker{font-weight:700; font-size:12.5px; letter-spacing:.06em; color:var(--coral); margin-bottom:9px}
+  /* عنوان القسم: كان ١٢٫٥px يعني **أصغر من نصّ الصفحة** (١٦px) فكان بيتقرا
+     حاشية مش عنوانًا. بقى أكبر من النصّ وأصغر من h2 عشان الترتيب يفضل:
+     عنوان القسم ← العنوان الرئيسي ← النصّ. */
+  .kicker{font-weight:800; font-size:19px; letter-spacing:.02em; color:var(--coral); margin-bottom:10px}
   h2{font-size:clamp(23px,3.6vw,31px); font-weight:900; max-width:26ch}
   .sub{color:var(--muted); margin-top:12px; max-width:62ch}
 
@@ -262,8 +265,10 @@
 
   /* ——— الترخيص ———
      ادعاء تنظيمي، فصياغته مأخوذة بالحرف من خطاب المجلس: قرار بتاريخ
-     ١٣ يوليو ٢٠٢٦ وترخيص خمس سنوات. مفيش رقم ترخيص في الخطاب،
-     فمفيش رقم مكتوب هنا — رقم غلط أسوأ من مفيش رقم. */
+     ١٣ يوليو ٢٠٢٦. والمدة (خمس سنوات) موجودة في الخطاب و**مش منشورة هنا**
+     بقرار داليا (٢٧ ديسمبر ٢٠٢٦) — ادعاء أقل أأمن، ومفيش تاريخ انتهاء
+     منشور يبقى لازم حد يفتكره. ومفيش رقم ترخيص في الخطاب، فمفيش رقم
+     مكتوب هنا — رقم غلط أسوأ من مفيش رقم. */
   .lic{display:block; color:var(--muted); font-size:12.5px; margin-top:7px;
     line-height:1.6}
   .licnote{margin-top:18px; padding:13px 16px; border-radius:14px;
@@ -279,13 +284,6 @@
   .fact b{font-weight:700}
   .fact span{color:var(--muted); font-size:14px; display:block}
   .fact span + span{margin-top:8px}
-
-  /* ——— قريبًا ——— */
-  .soon{background:var(--surface-2t); border:1px solid var(--line); border-radius:16px; padding:24px; margin-top:30px}
-  .soon h3{font-size:16.5px; font-weight:700; margin-bottom:12px}
-  .soon li{display:flex; gap:10px; color:var(--muted); font-size:14px; padding-block:5px}
-  .soon .tag{flex:0 0 auto; font-size:11.5px; font-weight:700;
-    color:var(--gold); border:1px solid rgba(201,162,39,.35); border-radius:999px; padding:1px 9px; height:22px; line-height:20px}
 
   /* ——— تنزيل ——— */
   .dl{display:grid; gap:14px; margin-top:34px}
@@ -358,7 +356,7 @@
       <span class="t-ar">English</span><span class="t-en">العربية</span>
     </button>
     <a class="btn btn-main" href="https://app.raachateg.com">
-      <span class="t-ar">ابدأ دلوقتي</span><span class="t-en">Open the app</span>
+      <span class="t-ar">ابدأ الآن</span><span class="t-en">Open the app</span>
     </a>
   </div>
 </div>
@@ -368,7 +366,7 @@
 
 <div class="hero" id="top">
   <div class="wrap">
-    <img class="herologo" src="logo.png" alt="لوجو رع شات — عين حورس" width="136" height="140">
+    <img class="herologo" src="logo.png" alt="شعار رع شات — عين حورس" width="136" height="140">
     <span class="eyebrow">تطبيق مصري ١٠٠٪</span>
     <h1>شات مصري <em>بروح فرعونية</em>
       <span class="line2">كل وسائل التواصل في مكان واحد…</span>
@@ -379,7 +377,7 @@
       <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل من جوجل بلاي</a>
       <a class="btn btn-line" href="https://app.raachateg.com">افتح من المتصفح</a>
     </div>
-    <p class="hint">التطبيق على جوجل بلاي، وكمان بيفتح من المتصفح على أي جهاز من غير تثبيت.</p>
+    <p class="hint">التطبيق متاح على جوجل بلاي، ويعمل أيضًا من المتصفح على أي جهاز دون تثبيت.</p>
   </div>
 </div>
 
@@ -408,45 +406,35 @@
 <section id="features">
   <div class="wrap">
     <div class="kicker">الميزات</div>
-    <h2>اللي شغّال في التطبيق فعلًا</h2>
-    <p class="sub">كل حاجة مكتوبة تحت موجودة ومتجرَّبة. واللي لسه بيتجهّز مكتوب في آخر القسم بصراحة.</p>
+    <h2>ما يعمل في التطبيق فعلًا</h2>
+    <p class="sub">كل ما هو مذكور هنا موجود ومُجرَّب. وما لم يَجهز بعد مذكورٌ في موضعه بصراحة.</p>
 
     <div class="stats">
       <div class="stat"><b>بلا حدّ</b><span>لعدد أعضاء المجموعة</span></div>
-      <div class="stat"><b>٥٠</b><span>في الغرفة الصوتية في نفس الوقت</span></div>
-      <div class="stat"><b>٢٥</b><span>ملصقًا فرعونيًا مرسومًا مخصوص</span></div>
-      <div class="stat"><b>٤ لغات</b><span>ترجمة: عربي · إنجليزي · فرنسي · صيني</span></div>
+      <div class="stat"><b>٥٠</b><span>في الغرفة الصوتية في الوقت نفسه</span></div>
+      <div class="stat"><b>٢٥</b><span>ملصقًا فرعونيًا مرسومًا خصيصًا</span></div>
+      <div class="stat"><b>٤ لغات</b><span>ترجمة: العربية · الإنجليزية · الفرنسية · الصينية</span></div>
     </div>
 
     <div class="grid g3">
       <div class="card"><div class="ico">💬</div><h3>رسائل كاملة</h3>
-        <p>نص وصوت ومرفقات، تعديل وحذف، ردود مقتبسة، تفاعلات، إعادة توجيه، وتمييز رسائل بنجمة. وعلامات التسليم تلاتة: اتبعتت · وصلت · اتقرت.</p></div>
+        <p>نص وصوت ومرفقات، تعديل وحذف، ردود مقتبسة، تفاعلات، إعادة توجيه، وتمييز رسائل بنجمة. وعلامات التسليم ثلاث كما تظهر في التطبيق: أُرسِلت · وصلت · قُرئت.</p></div>
       <div class="card"><div class="ico">📞</div><h3>مكالمات صوت وفيديو</h3>
-        <p>مكالمات مباشرة بين الأجهزة ومشفّرة من طرف إلى طرف — مابتمرّش على خوادمنا، والصوت مابيتسجّلش عندنا.</p></div>
+        <p>مكالمات مباشرة بين الأجهزة ومشفّرة من طرف إلى طرف — لا تمرّ على خوادمنا، ولا يُسجَّل الصوت لدينا.</p></div>
       <div class="card"><div class="ico">👥</div><h3>مجموعات وقنوات</h3>
-        <p><b>المجموعة مفيهاش حد لعدد الأعضاء</b> — تضمّ اللي انت عايزه. بأدوار ومشرفين، عام أو خاص مع اكتشاف المجموعات. والقنوات بثّ: المالك ينشر والمشتركون يقروا ويتفاعلوا.</p></div>
+        <p><b>لا حدّ لعدد أعضاء المجموعة</b> — تضمّ من تشاء. بأدوار ومشرفين، عامة أو خاصة مع اكتشاف المجموعات. والقنوات للبثّ: المالك ينشر والمشتركون يقرأون ويتفاعلون.</p></div>
       <div class="card"><div class="ico">🎙️</div><h3>غرف صوتية</h3>
-        <p>غرف حوار <b>لحد ٥٠ واحد في نفس الوقت</b>، بهوية مؤقتة للغرفة لوحدها بتختفي أول ما تخرج. واسم الغرفة بيمرّ على فلتر المحتوى زي أي اسم ظاهر للناس.</p></div>
+        <p>غرف حوار <b>تتسع لخمسين مشاركًا في الوقت نفسه</b>، بهوية مؤقتة للغرفة وحدها تختفي بمجرّد خروجك. واسم الغرفة يمرّ على فلتر المحتوى كأي اسم ظاهر للمستخدمين.</p></div>
       <div class="card"><div class="ico">⏱️</div><h3>قصص واستطلاعات</h3>
-        <p>قصص ٢٤ ساعة مجمّعة لكل حساب، واستطلاعات جوه المحادثة — وصاحب الاستطلاع يقرر الأصوات تبان للأعضاء ولا أرقام بس.</p></div>
+        <p>قصص أربع وعشرين ساعة مجمّعة لكل حساب، واستطلاعات داخل المحادثة — وصاحب الاستطلاع يقرّر أتظهر الأصوات للأعضاء أم تُعرَض أرقامًا فقط.</p></div>
       <div class="card"><div class="ico"><svg class="eye" viewBox="0 0 32 20" aria-hidden="true"><path d="M1 10C8-1 24-1 31 10 24 21 8 21 1 10Z"/><circle cx="16" cy="10" r="3.4"/></svg></div><h3>ملصقات فرعونية</h3>
-        <p>٢٥ ملصقًا مرسومًا مخصوص: أنوبيس وأبو الهول وعين حورس وكليوباترا ونفرتيتي والأهرام والفلوكة والفانوس وغيرها.</p></div>
+        <p>٢٥ ملصقًا مرسومًا خصيصًا: أنوبيس وأبو الهول وعين حورس وكليوباترا ونفرتيتي والأهرام والفلوكة والفانوس وغيرها.</p></div>
       <div class="card"><div class="ico">🤝</div><h3>الأصدقاء</h3>
-        <p>ادعُ معارفك برابط واحد — من واتساب أو أي تطبيق تاني. <b>ومطابقة جهات الاتصال مش مفعّلة لحد دلوقتي</b>: بتحتاج رقمًا متحقَّقًا برسالة نصية، والتحقق ده لسه مش شغّال. ولما يشتغل، <b>الأرقام مابتتخزّنش عندنا ولا بتتسجّل في اللوج</b>.</p></div>
+        <p>ادعُ معارفك برابط واحد — من واتساب أو أي تطبيق آخر. <b>ومطابقة جهات الاتصال غير مفعّلة حتى الآن</b>: فهي تحتاج رقمًا متحقَّقًا برسالة نصية، والتحقق لم يُفعَّل بعد. وعند تفعيله، <b>لا تُخزَّن الأرقام لدينا ولا تُسجَّل في أي سجل</b>.</p></div>
       <div class="card"><div class="ico">🔤</div><h3>ترجمة سريعة</h3>
-        <p>بين العربي والإنجليزي والفرنسي والصيني. عبارات الكلام اليومي من قاموس جوه التطبيق — شغّال من غير إنترنت — والجُمل الكاملة من <b>خادم ترجمة على سيرفرنا</b>، يعني نصّ رسايلك مابيخرجش لأي شركة تانية.</p></div>
-      <div class="card"><div class="ico">🎨</div><h3>الشكل على مزاجك</h3>
-        <p>حجم الخط، ولون فقاعة الكلام، وخلفية الشات، ووضع ليلي ونهاري — وكله بيكبر مع النص عشان مايتقصّش على الشاشات الصغيرة.</p></div>
-    </div>
-
-    <div class="soon">
-      <h3>ولسه بيتجهّز — وده بالظبط وضعه النهاردة</h3>
-      <ul>
-        <li><span class="tag">قريبًا</span><span><b>المحفظة ودفع الفواتير:</b> الشاشة موجودة والشحن مقفول لحد ما نتوصّل بشريك دفع مرخّص. ومكتوب «قريبًا» جوه التطبيق نفسه — مفيش حد بيدخل ويرتدّ في آخر خطوة.</span></li>
-        <li><span class="tag">قريبًا</span><span><b>التسجيل برقم الموبايل:</b> إنشاء الحساب <b>بالإيميل</b>، لأن الرسائل القصيرة محتاجة تعاقد مع مجمّع مصري. وتقدر تضيف رقمك من شاشة الحساب وتدخل بيه بعد كده — وكود الدخول بيوصل على إيميلك.</span></li>
-        <li><span class="tag">قريبًا</span><span><b>إشعارات نسخة المتجر:</b> الإشعارات شغّالة لما تفتح رع شات من المتصفح وتحفظه على شاشتك الرئيسية، ولسه بتتجهّز جوه نسخة جوجل بلاي.</span></li>
-        <li><span class="tag">قريبًا</span><span><b>نسخة الآيفون:</b> لسه بتتجهّز. التطبيق متاح دلوقتي على <b>جوجل بلاي</b>، ومن المتصفح على أي جهاز.</span></li>
-      </ul>
+        <p>بين العربية والإنجليزية والفرنسية والصينية. عبارات الكلام اليومي من قاموس داخل التطبيق — يعمل دون إنترنت — والجُمل الكاملة من <b>خادم ترجمة على خوادمنا</b>، أي أنّ نصّ رسائلك لا يخرج إلى أي شركة أخرى.</p></div>
+      <div class="card"><div class="ico">🎨</div><h3>المظهر كما تحب</h3>
+        <p>حجم الخط، ولون فقاعة الكلام، وخلفية المحادثة، ووضع ليلي ونهاري — وكلّها تكبر مع النصّ حتى لا تُقتطَع على الشاشات الصغيرة.</p></div>
     </div>
   </div>
 </section>
@@ -455,19 +443,19 @@
   <div class="wrap">
     <div class="kicker">طريقة التشغيل</div>
     <h2>تبدأ في أقل من دقيقة</h2>
-    <p class="sub">مفيش تثبيت ولا بطاقة ولا رقم موبايل — إيميل وكلمة سر وخلاص.</p>
+    <p class="sub">دون تثبيت ولا بطاقة ولا رقم هاتف — بريد إلكتروني وكلمة سر فقط.</p>
     <div class="steps">
       <div class="step"><div>
         <h3>افتح التطبيق من المتصفح</h3>
-        <p>من الموبايل أو الكمبيوتر: <a href="https://app.raachateg.com">app.raachateg.com</a>. ولو على الموبايل، من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» فيبقى زي أي تطبيق بأيقونته.</p>
+        <p>من الهاتف أو الحاسوب: <a href="https://app.raachateg.com">app.raachateg.com</a>. وعلى الهاتف، اختر من قائمة المتصفح «إضافة إلى الشاشة الرئيسية» فيصير كأي تطبيق بأيقونته.</p>
       </div></div>
       <div class="step"><div>
-        <h3>اعمل حساب بإيميلك</h3>
-        <p>اسمك وإيميلك وكلمة سر وتاريخ ميلادك، وبيوصلك كود تأكيد على الإيميل. التطبيق <b>للبالغين ١٨ سنة وفوق</b>.</p>
+        <h3>أنشئ حسابًا ببريدك</h3>
+        <p>اسمك وبريدك وكلمة سر وتاريخ ميلادك، ويصلك كود تأكيد على البريد. والتطبيق <b>للبالغين ١٨ سنة فأكثر</b>.</p>
       </div></div>
       <div class="step"><div>
-        <h3>ابدأ محادثة أو انضم لمجموعة</h3>
-        <p>افتح «اكتشف مجموعات» وانضم لمجموعة عامة، أو «اكتشف قنوات» واشترك في قناة، أو اعمل مجموعتك وابعت رابطها — ولمعارفك ابعت رابط الدعوة من شاشة «الأصدقاء».</p>
+        <h3>ابدأ محادثة أو انضمّ إلى مجموعة</h3>
+        <p>افتح «اكتشف مجموعات» وانضمّ إلى مجموعة عامة، أو «اكتشف قنوات» واشترك في قناة، أو أنشئ مجموعتك وأرسل رابطها — ولمعارفك أرسل رابط الدعوة من شاشة «الأصدقاء».</p>
       </div></div>
     </div>
   </div>
@@ -477,27 +465,27 @@
   <div class="wrap">
     <div class="kicker">التنزيل</div>
     <h2>نزّله من جوجل بلاي، أو شغّله من المتصفح</h2>
-    <p class="sub">التطبيق متاح على جوجل بلاي ومن المتصفح — ومكتوب تحت بالظبط إيه المتاح النهاردة وإيه اللي لسه جايّ.</p>
+    <p class="sub">التطبيق متاح على جوجل بلاي ومن المتصفح — وأدناه بالضبط ما هو متاح اليوم وما لم يَجهز بعد.</p>
     <div class="dl g2 grid">
       <div class="dlcard live">
         <h3>جوجل بلاي <span class="pill pill-live">متاح الآن</span></h3>
-        <p>النسخة الرسمية على المتجر — بتتثبّت بضغطة، والتحديثات بتوصلك تلقائي من غير ما تعمل حاجة.</p>
+        <p>النسخة الرسمية على المتجر — تُثبَّت بضغطة، وتصلك التحديثات تلقائيًا دون أي خطوة منك.</p>
         <a class="btn btn-main" href="https://play.google.com/store/apps/details?id=com.datalife.raachat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل من جوجل بلاي</a>
       </div>
       <div class="dlcard live">
         <h3>من المتصفح <span class="pill pill-live">متاح الآن</span></h3>
-        <p>من غير تثبيت خالص، وشغّالة على الأندرويد والآيفون والكمبيوتر. وتقدر تحفظه على الشاشة الرئيسية فيفتح بأيقونته زي أي تطبيق.</p>
+        <p>دون تثبيت إطلاقًا، وتعمل على الأندرويد والآيفون والحاسوب. ويمكنك حفظه على الشاشة الرئيسية فيفتح بأيقونته كأي تطبيق.</p>
         <a class="btn btn-line" href="https://app.raachateg.com">افتح رع شات</a>
       </div>
       <div class="dlcard">
         <h3>آيفون وآيباد <span class="pill pill-soon">قريبًا</span></h3>
-        <p>نسخة الآيفون لسه بتتجهّز. لحد ما تنزل، افتح رع شات من سفاري وحفظه على الشاشة الرئيسية — بيشتغل كامل.</p>
+        <p>نسخة الآيفون ما زالت قيد التجهيز. وحتى تنزل، افتح رع شات من سفاري واحفظه على الشاشة الرئيسية — يعمل بالكامل.</p>
         <span class="btn btn-off" aria-disabled="true">آب ستور — قريبًا</span>
       </div>
       <div class="dlcard">
-        <h3>أندرويد (APK) <span class="pill pill-soon">للتجربة بس</span></h3>
-        <p>ملف تجربة موقّع بمفتاح تطوير — مش نسخة المتجر. لو عايز التطبيق عادي، نزّله من جوجل بلاي فوق؛ ده للتجربة أو لجهاز مفيهوش بلاي.</p>
-        <ol><li><b>لو نسخة جوجل بلاي متثبّتة على جهازك، شيلها الأول</b> — الملفان ليهما نفس اسم الحزمة وتوقيع مختلف، فتثبيت أي واحد منهما فوق التاني بيترفض.</li><li>نزّل الملف من الزرار تحت.</li><li>وافق على «السماح بالتثبيت من هذا المصدر» لما الجهاز يسأل.</li><li>التحديثات مش تلقائية هنا — كل نسخة جديدة بتتنزّل وتتثبّت بإيدك.</li></ol>
+        <h3>أندرويد (APK) <span class="pill pill-soon">للتجربة فقط</span></h3>
+        <p>ملف تجربة موقَّع بمفتاح تطوير — وليس نسخة المتجر. فإن أردت التطبيق المعتاد، نزّله من جوجل بلاي أعلاه؛ وهذا للتجربة أو لجهاز بلا جوجل بلاي.</p>
+        <ol><li><b>إن كانت نسخة جوجل بلاي مثبَّتة على جهازك، فاحذفها أولًا</b> — فالملفان لهما اسم الحزمة نفسه وتوقيع مختلف، وتثبيت أحدهما فوق الآخر يُرفَض.</li><li>نزّل الملف من الزر أدناه.</li><li>وافق على «السماح بالتثبيت من هذا المصدر» حين يسألك الجهاز.</li><li>والتحديثات ليست تلقائية هنا — فكل نسخة جديدة تُنزَّل وتُثبَّت يدويًا.</li></ol>
         <a class="btn btn-line" href="https://github.com/Dabouelmagd/raachat-new/releases/latest/download/raachat.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"/></svg>نزّل ملف APK</a>
       </div>
     </div>
@@ -507,23 +495,23 @@
 <section id="privacy">
   <div class="wrap">
     <div class="kicker">الخصوصية والأمان</div>
-    <h2>اللي بنعمله فعلًا — ومش بنوعد بأكتر منه</h2>
-    <p class="sub">الحاجات دي كلها قابلة للتحقق من داخل التطبيق ومن صفحاتنا القانونية.</p>
+    <h2>ما نفعله فعلًا — ولا نَعِد بأكثر منه</h2>
+    <p class="sub">كل ما يلي قابل للتحقق من داخل التطبيق ومن صفحاتنا القانونية.</p>
     <div class="facts">
       <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>مفيش أدوات تتبّع ولا إعلانات من شركات تانية.</b><span>ولا أداة تحليلات، ولا SDK إعلانات. مفيش حد تاني بيتفرّج على استخدامك.</span></div></div>
+        <div><b>لا أدوات تتبّع ولا إعلانات من شركات أخرى.</b><span>ولا أداة تحليلات، ولا حزمة إعلانات. ولا يراقب أحدٌ آخر استخدامك.</span></div></div>
       <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>جهات اتصالك مابتتخزّنش.</b><span>بنطابقها لحظة ما تطلب، وبعدها مفيش أرقام محفوظة عندنا ولا مكتوبة في أي سجل.</span></div></div>
+        <div><b>جهات اتصالك لا تُخزَّن.</b><span>نطابقها لحظة طلبك، ولا تبقى بعدها أرقام محفوظة لدينا ولا مكتوبة في أي سجل.</span></div></div>
       <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>صوت المكالمات والغرف مابيتسجّلش.</b><span>لا تسجيل ولا تخزين لأي مكالمة أو غرفة صوتية.</span></div></div>
+        <div><b>صوت المكالمات والغرف لا يُسجَّل.</b><span>لا تسجيل ولا تخزين لأي مكالمة أو غرفة صوتية.</span></div></div>
       <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div><b>تحذف حسابك وتصدّر بياناتك بنفسك.</b><span>من جوه التطبيق — حذف نهائي بتأكيد، وتصدير لحسابك ورسائلك ومرفقاتك.</span></div></div>
       <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>حذف تلقائي بمدد معلنة.</b><span>أكواد التحقق والقصص المنتهية والجلسات القديمة بتتمسح لوحدها، والمدد مكتوبة في سياسة الخصوصية.</span></div></div>
+        <div><b>حذف تلقائي بمدد معلنة.</b><span>أكواد التحقق والقصص المنتهية والجلسات القديمة تُمحى تلقائيًا، والمدد مكتوبة في سياسة الخصوصية.</span></div></div>
       <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5FA86B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div><b>حظر وإبلاغ، وفلتر محتوى، ومسار خاص لحماية الأطفال.</b><span>بلاغ «إيذاء طفل» له طابور منفصل وأعلى أولوية، والإجراء إغلاق نهائي وتبليغ الجهات المختصة.</span></div></div>
       <div class="fact"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3v4.5c0 3.6-2.6 6.4-6.5 7.5-3.9-1.1-6.5-3.9-6.5-7.5V5.5z" fill="none" stroke="#C9A227" stroke-width="1.8" stroke-linejoin="round"/></svg>
-        <div><b>الاتصال مشفّر في النقل (HTTPS و WSS)، والمكالمات مشفّرة من طرف إلى طرف.</b><span>المكالمات الصوتية والمرئية مشفّرة تمامًا من طرف إلى طرف ولا تمر على خوادم الشركة.</span><span>ومهم نكون صريحين في المقابل: <b>الرسائل النصية ليست مشفّرة من طرف إلى طرف</b> — يعني متخزّنة على السيرفر بتاعنا، فمتشاركش فيها بيانات شديدة الحساسية. وأي حد بيوعدك بغير كده عن تطبيقنا بيقول كلامًا مش صح.</span></div></div>
+        <div><b>الاتصال مشفّر في النقل (HTTPS و WSS)، والمكالمات مشفّرة من طرف إلى طرف.</b><span>المكالمات الصوتية والمرئية مشفّرة تمامًا من طرف إلى طرف ولا تمر على خوادم الشركة.</span><span>ومن الصراحة أن نقول في المقابل: <b>الرسائل النصية ليست مشفّرة من طرف إلى طرف</b> — أي أنّها مخزَّنة على خادمنا، فلا تشارك فيها بيانات شديدة الحساسية. ومن يَعِدك بغير ذلك عن تطبيقنا فكلامه غير صحيح.</span></div></div>
     </div>
   </div>
 </section>
@@ -532,38 +520,38 @@
   <div class="wrap">
     <div class="kicker">للمعلنين</div>
     <h2>أعلن جوه رع شات</h2>
-    <p class="sub">ستة مواضع للإعلان، البيع بالشهر، وكل موضع له عدد أماكن محدود — يعني إعلانك بيدور مع عدد معروف من المعلنين مش مع عدد مفتوح. وكل حملة بتمرّ على <b>مراجعة قبل النشر</b>.</p>
+    <p class="sub">ستة مواضع للإعلان، والبيع بالشهر، ولكل موضع عدد أماكن محدود — أي أنّ إعلانك يدور مع عدد معروف من المعلنين لا مع عدد مفتوح. وكل حملة تمرّ على <b>مراجعة قبل النشر</b>.</p>
 
-    <p class="licnote"><b>مرخَّص من المجلس الأعلى لتنظيم الإعلام.</b> قرار المجلس بتاريخ ١٣ يوليو ٢٠٢٦ بالموافقة على منح الترخيص لمدة <b>خمس سنوات</b> تبدأ من تاريخ القرار. صورة الترخيص متاحة للمعلنين عند الطلب.</p>
+    <p class="licnote"><b>مرخَّص من المجلس الأعلى لتنظيم الإعلام.</b> قرار المجلس بتاريخ ١٣ يوليو ٢٠٢٦ بالموافقة على منح الترخيص. صورة الترخيص متاحة للمعلنين عند الطلب.</p>
 
     <div class="tablewrap">
       <table>
-        <caption>المواضع والمقاسات الفعلية في التطبيق. الأسعار بالشهر وبتُحدَّد في عرض السعر.</caption>
+        <caption>المواضع والمقاسات الفعلية في التطبيق. الأسعار بالشهر وتُحدَّد في عرض السعر.</caption>
         <thead><tr><th scope="col">الموضع</th><th scope="col">المقاس</th><th scope="col">الأماكن</th><th scope="col">مكانه في التطبيق</th></tr></thead>
         <tbody>
-          <tr><td><b>نافذة كاملة عند الدخول</b></td><td class="num" data-label="المقاس">١٠٨٠ × ١٩٢٠</td><td class="num" data-label="الأماكن">٤</td><td data-label="مكانه في التطبيق">شاشة كاملة بنسبة ٩:١٦<small>زر الإغلاق بيظهر متأخر</small></td></tr>
-          <tr><td><b>إعلان بين الستوريز</b></td><td class="num" data-label="المقاس">١٠٨٠ × ١٩٢٠</td><td class="num" data-label="الأماكن">٢</td><td data-label="مكانه في التطبيق">قصة ممولة في آخر شريط القصص<small>بحلقة ذهبية وشارة «إعلان» — مش وسط قصص الناس</small></td></tr>
-          <tr><td><b>بانر الدردشات</b></td><td class="num" data-label="المقاس">١٢٠٠ × ٣٠٠</td><td class="num" data-label="الأماكن">٣</td><td data-label="مكانه في التطبيق">أعلى قائمة الدردشات<small>الشاشة اللي بيفتح عليها المستخدم</small></td></tr>
+          <tr><td><b>نافذة كاملة عند الدخول</b></td><td class="num" data-label="المقاس">١٠٨٠ × ١٩٢٠</td><td class="num" data-label="الأماكن">٤</td><td data-label="مكانه في التطبيق">شاشة كاملة بنسبة ٩:١٦<small>زر الإغلاق يظهر متأخرًا</small></td></tr>
+          <tr><td><b>إعلان بين الستوريز</b></td><td class="num" data-label="المقاس">١٠٨٠ × ١٩٢٠</td><td class="num" data-label="الأماكن">٢</td><td data-label="مكانه في التطبيق">قصة ممولة في آخر شريط القصص<small>بحلقة ذهبية وشارة «إعلان» — لا بين قصص المستخدمين</small></td></tr>
+          <tr><td><b>بانر الدردشات</b></td><td class="num" data-label="المقاس">١٢٠٠ × ٣٠٠</td><td class="num" data-label="الأماكن">٣</td><td data-label="مكانه في التطبيق">أعلى قائمة الدردشات<small>الشاشة التي يفتح عليها المستخدم</small></td></tr>
           <tr><td><b>بانر الخدمات</b></td><td class="num" data-label="المقاس">١٢٠٠ × ٣٠٠</td><td class="num" data-label="الأماكن">٣</td><td data-label="مكانه في التطبيق">أعلى شاشة الخدمات والمحفظة</td></tr>
           <tr><td><b>بانر الغرف الصوتية</b></td><td class="num" data-label="المقاس">١٢٠٠ × ٣٠٠</td><td class="num" data-label="الأماكن">٣</td><td data-label="مكانه في التطبيق">أعلى قائمة الغرف</td></tr>
-          <tr><td><b>قائمة العروض</b></td><td class="num" data-label="المقاس">١٢٠٠ × ٣٠٠</td><td class="num" data-label="الأماكن">٦</td><td data-label="مكانه في التطبيق">شاشة «العروض»<small>المستخدم داخلها بإرادته — فنيّته أعلى</small></td></tr>
+          <tr><td><b>قائمة العروض</b></td><td class="num" data-label="المقاس">١٢٠٠ × ٣٠٠</td><td class="num" data-label="الأماكن">٦</td><td data-label="مكانه في التطبيق">شاشة «العروض»<small>يدخلها المستخدم بإرادته — فنيّته أعلى</small></td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="grid g3">
       <div class="card"><h3>صورة لكل موضع بمقاسه</h3>
-        <p>مقاسات المواضع مختلفة، فالصورة الواحدة بتتقصّ. فبترفع صورة مخصوصة لكل موضع، ولوحة الإدارة بتحذّرك قبل الاعتماد لو نسبة صورتك هتتقصّ.</p></div>
+        <p>مقاسات المواضع مختلفة، فالصورة الواحدة تُقتطَع. لذلك ترفع صورة خاصة بكل موضع، ولوحة الإدارة تحذّرك قبل الاعتماد إن كانت نسبة صورتك ستُقتطَع.</p></div>
       <div class="card"><h3>إحصاءات ظهور ونقر</h3>
-        <p>كل ظهور وكل نقرة متسجّلة لكل موضع على حدة — فتعرف أي موضع بيجيب نتيجة وأيهم لأ قبل التجديد.</p></div>
-      <div class="card"><h3>مفيش استهداف بسلوك المستخدم</h3>
-        <p>الإعلانات أول-طرف، ومفيش أي أداة تتبّع من شركات تانية جوه التطبيق. الكتالوج واحد لكل المستخدمين.</p></div>
-      <div class="card"><h3>الصور من رفعنا بس</h3>
-        <p>الصورة بتترفع عندنا ومابنقبلش رابطًا خارجيًا — عشان المراجعة يبقى لها معنى، وعشان عنوان المستخدم مايوصلش لجهة تانية.</p></div>
+        <p>كل ظهور وكل نقرة مسجَّل لكل موضع على حدة — فتعرف أي موضع يأتي بنتيجة وأيّها لا، قبل التجديد.</p></div>
+      <div class="card"><h3>لا استهداف بسلوك المستخدم</h3>
+        <p>الإعلانات من الطرف الأول، ولا توجد أي أداة تتبّع من شركات أخرى داخل التطبيق. والكتالوج واحد لكل المستخدمين.</p></div>
+      <div class="card"><h3>الصور من رفعنا وحده</h3>
+        <p>الصورة تُرفَع لدينا ولا نقبل رابطًا خارجيًا — ليكون للمراجعة معنى، ولئلّا يصل عنوان المستخدم إلى جهة أخرى.</p></div>
       <div class="card"><h3>الأسعار شاملة الضريبة</h3>
-        <p>السعر المتفق عليه هو الإجمالي، والضريبة <b>مستخرجة منه</b> مش مزوّدة عليه — فمفيش مبلغ مفاجئ في آخر الفاتورة.</p></div>
+        <p>السعر المتفق عليه هو الإجمالي، والضريبة <b>مستخرجة منه</b> لا مضافة إليه — فلا مبلغ مفاجئ في آخر الفاتورة.</p></div>
       <div class="card"><h3>مدد جاهزة وأكواد هدايا</h3>
-        <p>شهر · ٣ شهور · ٦ شهور · سنة، والحجز بشهور كاملة عشان الفاتورة تبقى رقمًا واضحًا. وفيه أكواد هدايا للعروض الترويجية.</p></div>
+        <p>شهر · ٣ شهور · ٦ شهور · سنة، والحجز بشهور كاملة ليكون المبلغ رقمًا واضحًا. وهناك أكواد هدايا للعروض الترويجية.</p></div>
     </div>
   </div>
 </section>
@@ -571,8 +559,8 @@
 <section id="contact">
   <div class="wrap">
     <div class="contact">
-      <h3>عايز تعلن، أو عندك سؤال؟</h3>
-      <p>للإعلانات وعروض الأسعار، أو أي استفسار عن التطبيق وخصوصيته — ابعت لنا على الإيميل ده.</p>
+      <h3>هل تريد الإعلان، أو لديك سؤال؟</h3>
+      <p>للإعلانات وعروض الأسعار، أو أي استفسار عن التطبيق وخصوصيته — راسلنا على هذا البريد.</p>
       <div class="mail"><code>info@datalifeai.com</code>
         <button class="copy" type="button" data-copy="info@datalifeai.com">انسخ</button></div>
     </div>
@@ -582,7 +570,7 @@
 <footer>
   <div class="wrap">
     <div>رع شات — من <b>داتا لايف لخدمات الذكاء الصناعي</b>
-      <span class="lic">مرخَّص من المجلس الأعلى لتنظيم الإعلام — قرار المجلس بتاريخ ١٣ يوليو ٢٠٢٦، ترخيص لمدة خمس سنوات.</span>
+      <span class="lic">مرخَّص من المجلس الأعلى لتنظيم الإعلام — قرار المجلس بتاريخ ١٣ يوليو ٢٠٢٦.</span>
     </div>
     <nav class="legal">
       <a href="https://app.raachateg.com/legal/privacy.html">سياسة الخصوصية</a>
@@ -640,7 +628,7 @@
   <div class="wrap">
     <div class="kicker">FEATURES</div>
     <h2>What the app actually does today</h2>
-    <p class="sub">Everything listed here is built and tested. What is still being prepared is stated plainly at the end of this section.</p>
+    <p class="sub">Everything listed here is built and tested. Anything not ready yet is stated plainly where it belongs.</p>
 
     <div class="stats">
       <div class="stat"><b>No limit</b><span>on how many people a group holds</span></div>
@@ -668,16 +656,6 @@
         <p>Between Arabic, English, French and Chinese. Everyday phrases come from a dictionary inside the app — working offline — and full sentences from <b>a translation server of our own</b>, so the text of your messages never goes out to another company.</p></div>
       <div class="card"><div class="ico">🎨</div><h3>Make it yours</h3>
         <p>Text size, bubble color, chat background, and a light or dark mode — and the layout grows with the text instead of clipping it on small screens.</p></div>
-    </div>
-
-    <div class="soon">
-      <h3>Still being prepared — stated exactly as it stands</h3>
-      <ul>
-        <li><span class="tag">SOON</span><span><b>Wallet and bill payments:</b> the screen exists and top-up is closed until we connect a licensed payment partner. The app itself says "soon", so nobody walks through the flow and gets turned away at the last step.</span></li>
-        <li><span class="tag">SOON</span><span><b>Sign-up by mobile number:</b> accounts are created <b>by email</b>, because SMS needs a contract with an Egyptian aggregator. You can add your number from the account screen afterwards and sign in with it — the code arrives by email.</span></li>
-        <li><span class="tag">SOON</span><span><b>Notifications in the store build:</b> notifications work when you open Raa Chat in the browser and add it to your home screen; inside the Google Play build they are still being prepared.</span></li>
-        <li><span class="tag">SOON</span><span><b>The iPhone build:</b> still being prepared. The app is on <b>Google Play</b> today, and in the browser on any device.</span></li>
-      </ul>
     </div>
   </div>
 </section>
@@ -759,7 +737,7 @@
     <h2>Advertise inside Raa Chat</h2>
     <p class="sub">Six placements, sold by the month, each with a fixed number of slots — so your ad rotates among a known number of advertisers, not an open set. Every campaign goes through <b>review before it runs</b>.</p>
 
-    <p class="licnote"><b>Licensed by Egypt's Supreme Council for Media Regulation.</b> The Council decided on 13 July 2026 to grant the licence for <b>five years</b> from the date of that decision. A copy of the licence is available to advertisers on request.</p>
+    <p class="licnote"><b>Licensed by Egypt's Supreme Council for Media Regulation.</b> The Council decided on 13 July 2026 to grant the licence. A copy of the licence is available to advertisers on request.</p>
 
     <div class="tablewrap">
       <table>
@@ -807,7 +785,7 @@
 <footer>
   <div class="wrap">
     <div>Raa Chat — by <b>Data Life for Artificial Intelligence Services</b>
-      <span class="lic">Licensed by Egypt's Supreme Council for Media Regulation — Council decision of 13 July 2026, a five-year licence.</span>
+      <span class="lic">Licensed by Egypt's Supreme Council for Media Regulation — Council decision of 13 July 2026.</span>
     </div>
     <nav class="legal">
       <a href="https://app.raachateg.com/legal/privacy.html#en">Privacy policy</a>
@@ -853,7 +831,7 @@
           } catch (e) { /* الإيميل ظاهر كنص على كل حال */ }
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () { back(isEn ? "Copied ✓" : "اتنسخ ✓"); }, pick);
+          navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () { back(isEn ? "Copied ✓" : "نُسِخ ✓"); }, pick);
         } else { pick(); }
       });
     });

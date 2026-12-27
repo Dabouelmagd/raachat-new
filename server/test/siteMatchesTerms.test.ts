@@ -103,7 +103,9 @@ describe("الموقع التعريفي: مطابقة جهات الاتصال", 
     for (const bad of ["بنطابق جهات اتصالك", "We match your contacts"]) {
       expect(SITE, `«${bad}» بيوعد بميزة الكود مابينفّذهاش`).not.toContain(bad);
     }
-    for (const s of ["مطابقة جهات الاتصال مش مفعّلة", "Contact matching is not switched on yet"]) {
+    // الصياغة العربية بقت فصحى مع تحويل الصفحة كلها (٢٧ ديسمبر ٢٠٢٦) — نفس المعنى،
+    // والجملة دي **مننا** مش منقولة من صفحة قانونية، فبتتحدّث مع النصّ.
+    for (const s of ["مطابقة جهات الاتصال غير مفعّلة", "Contact matching is not switched on yet"]) {
       expect(SITE, `الموقع لازم يقول صراحةً إن المطابقة مش مفعّلة: «${s}»`).toContain(s);
     }
   });
@@ -150,7 +152,7 @@ describe("الموقع التعريفي: زرار الـAPK", () => {
     expect(appId, "مفيش appId في capacitor.config.ts").toBe("com.datalife.raachat");
 
     for (const s of [
-      "لو نسخة جوجل بلاي متثبّتة على جهازك، شيلها الأول",
+      "إن كانت نسخة جوجل بلاي مثبَّتة على جهازك، فاحذفها أولًا",
       "If the Google Play version is installed on your device, uninstall it first",
     ]) {
       expect(SITE, `ناقص تحذير تعارض التوقيع: «${s}»`).toContain(s);
