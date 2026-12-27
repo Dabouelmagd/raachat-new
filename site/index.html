@@ -314,9 +314,19 @@
   /* ——— تواصل ——— */
   .contact{background:linear-gradient(135deg, rgba(225,82,62,.12), rgba(201,162,39,.08));
     border:1px solid rgba(225,82,62,.3); border-radius:20px; padding:40px 32px; margin-top:34px}
-  .contact h3{font-size:22px; font-weight:900; margin-bottom:10px}
-  .contact p{color:var(--muted); max-width:52ch}
-  .mail{display:inline-flex; align-items:center; gap:10px; margin-top:20px; background:rgba(20,16,15,.75);
+  .contact .grid{margin-top:0; gap:24px 34px}
+  /* الأزرار هنا من مكوّن .btn نفسه (btn-main / btn-line) — مش زرارًا جديدًا،
+     عشان التباين والتركيز يفضلوا زي باقي الصفحة بالظبط.
+     والعمود flex و‏`margin-top:auto` على الزرار عشان الزرارين يقفوا على خطّ
+     واحد مهما اختلف طول النصّ فوقهم — وإلا يبانوا متزحزحين بلا سبب. */
+  .ccol{display:flex; flex-direction:column; align-items:flex-start}
+  .ccol h3{font-size:17px; font-weight:800; margin-bottom:7px}
+  .ccol p{color:var(--muted); font-size:14.5px; max-width:46ch; margin-bottom:16px}
+  .ccol .btn{margin-top:auto}
+  .mailrow{margin-top:26px; padding-top:22px; border-top:1px solid rgba(225,82,62,.22);
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px}
+  .mailrow .lbl{color:var(--muted); font-size:14px}
+  .mail{display:inline-flex; align-items:center; gap:10px; background:rgba(20,16,15,.75);
     border:1px solid var(--line); border-radius:12px; padding:12px 18px; font-weight:700}
   .mail code{font-family:var(--font); font-weight:400; user-select:all}
   .copy{background:none; border:1px solid var(--line); color:var(--muted); border-radius:8px;
@@ -580,11 +590,29 @@
 
 <section id="contact">
   <div class="wrap">
+    <div class="kicker">اتصل بنا</div>
+    <h2>اكتب إلينا</h2>
+    <p class="sub">بريدٌ واحد يصل إلى الفريق نفسه، سواءٌ كان سؤالك عن الإعلان أو عن التطبيق وخصوصيتك.</p>
+
     <div class="contact">
-      <h3>هل تريد الإعلان، أو لديك سؤال؟</h3>
-      <p>للإعلانات وعروض الأسعار، أو أي استفسار عن التطبيق وخصوصيته — راسلنا على هذا البريد.</p>
-      <div class="mail"><code>info@datalifeai.com</code>
-        <button class="copy" type="button" data-copy="info@datalifeai.com">انسخ</button></div>
+      <div class="grid g2">
+        <div class="ccol">
+          <h3>للإعلان وعروض الأسعار</h3>
+          <p>اذكر الموضع الذي يهمّك وعدد الشهور ليصلك عرض سعر، وصورة الترخيص متاحة عند الطلب.</p>
+          <a class="btn btn-main" href="mailto:info@datalifeai.com?subject=%D8%A5%D8%B9%D9%84%D8%A7%D9%86%20%D9%81%D9%8A%20%D8%B1%D8%B9%20%D8%B4%D8%A7%D8%AA%20%E2%80%94%20%D8%B7%D9%84%D8%A8%20%D8%B9%D8%B1%D8%B6%20%D8%B3%D8%B9%D8%B1">راسلنا بشأن الإعلان</a>
+        </div>
+        <div class="ccol">
+          <h3>سؤالٌ أو طلبٌ بشأن بياناتك</h3>
+          <p>للأسئلة العامة راسلنا على البريد أدناه. وإن كان طلبك عن بياناتك — اطّلاعًا أو تصحيحًا أو حذفًا — فصفحة طلبات البيانات تشرح حقوقك وطريقة تقديم الطلب.</p>
+          <a class="btn btn-line" href="https://app.raachateg.com/legal/data-requests.html">طلبات البيانات</a>
+        </div>
+      </div>
+
+      <div class="mailrow">
+        <span class="lbl">البريد:</span>
+        <div class="mail"><code>info@datalifeai.com</code>
+          <button class="copy" type="button" data-copy="info@datalifeai.com">انسخ</button></div>
+      </div>
     </div>
   </div>
 </section>
@@ -803,11 +831,29 @@
 
 <section id="contact-en">
   <div class="wrap">
+    <div class="kicker">CONTACT</div>
+    <h2>Write to us</h2>
+    <p class="sub">One address reaches the same team, whether your question is about advertising or about the app and your privacy.</p>
+
     <div class="contact">
-      <h3>Want to advertise, or have a question?</h3>
-      <p>For advertising and quotes, or any question about the app and its privacy — write to us at this address.</p>
-      <div class="mail"><code>info@datalifeai.com</code>
-        <button class="copy" type="button" data-copy="info@datalifeai.com">Copy</button></div>
+      <div class="grid g2">
+        <div class="ccol">
+          <h3>Advertising and quotes</h3>
+          <p>Tell us which placement interests you and for how many months and we will send a quote. A copy of the licence is available on request.</p>
+          <a class="btn btn-main" href="mailto:info@datalifeai.com?subject=Advertising%20in%20Raa%20Chat%20%E2%80%94%20quote%20request">Email us about advertising</a>
+        </div>
+        <div class="ccol">
+          <h3>A question, or a request about your data</h3>
+          <p>For general questions, write to the address below. If your request concerns your own data — access, correction or deletion — the data requests page explains your rights and how to submit it.</p>
+          <a class="btn btn-line" href="https://app.raachateg.com/legal/data-requests.html">Data requests</a>
+        </div>
+      </div>
+
+      <div class="mailrow">
+        <span class="lbl">Email:</span>
+        <div class="mail"><code>info@datalifeai.com</code>
+          <button class="copy" type="button" data-copy="info@datalifeai.com">Copy</button></div>
+      </div>
     </div>
   </div>
 </section>
