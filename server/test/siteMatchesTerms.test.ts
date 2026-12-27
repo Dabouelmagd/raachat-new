@@ -140,6 +140,44 @@ describe("الموقع التعريفي: المصطلحات", () => {
   });
 });
 
+/**
+ * 🔴 **مقاس الـ`<img>` في الصفحة لازم يطابق اللي السكربت بيطلّعه فعلًا.**
+ * المتصفح بيحجز مكان الصورة من `width`/`height` قبل ما تتحمّل، فلو الاتنين
+ * اختلفوا عن ملف الـPNG الصفحة **بتقفز أو بتتمطّ** — بلا أي خطأ في أي مكان.
+ * والكلام ده كان **تعليقًا في `site-shot.mjs`** وبس، والتعليق مابيحرسش.
+ */
+describe("الموقع التعريفي: لقطتا الجهازين", () => {
+  const SHOT = read("test/site-shot.mjs");
+  const FILES = [...SHOT.matchAll(/width:\s*(\d+),\s*height:\s*(\d+),\s*scale:\s*(\d+),\s*out:\s*"([^"]+)"/g)]
+    .map((m) => ({ px: { w: +m[1] * +m[3], h: +m[2] * +m[3] }, out: m[4] }));
+
+  it("السكربت لسه بيطلّع لقطتين — وإلا الفرضية اتغيّرت", () => {
+    expect(FILES.map((f) => f.out).sort(), "مقاسات السكربت مش مقروءة من SHOTS").toEqual([
+      "app-chats.png",
+      "app-tablet.png",
+    ]);
+  });
+
+  for (const f of FILES) {
+    it(`${f.out}: الملف موجود بمقاسه، والصفحة بتحجز نفس المقاس`, () => {
+      const buf = fs.readFileSync(path.join(ROOT, "site", f.out));
+      expect(
+        { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) },
+        `مقاس ${f.out} مش زي اللي السكربت بيطلّعه — شغّلي node test/site-shot.mjs`,
+      ).toEqual({ w: f.px.w, h: f.px.h });
+
+      // كل `<img>` بيعرض الملف ده في النسختين (عربي وإنجليزي).
+      const tags = [...SITE.matchAll(new RegExp(`<img src="${f.out}"[^>]*>`, "g"))].map((m) => m[0]);
+      expect(tags.length, `المفروض <img> واحدة لكل نسخة من ${f.out}`).toBe(2);
+      for (const t of tags) {
+        expect(t, `${f.out}: ناقصه width/height — المتصفح هيحجز مكانًا غلط`).toMatch(
+          new RegExp(`width="${f.px.w}"\\s+height="${f.px.h}"`),
+        );
+      }
+    });
+  }
+});
+
 describe("الموقع التعريفي: زرار الـAPK", () => {
   it("لو الموقع بيوزّع APK جنب نسخة بلاي، بيحذّر من تعارض التوقيع", () => {
     const hasApk = SITE.includes("releases/latest/download/raachat.apk");
