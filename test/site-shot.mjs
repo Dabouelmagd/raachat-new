@@ -92,6 +92,25 @@ for (const [name, re] of [["المجموعات", /المجموعات/], ["قصت
 }
 if (await page.getByText(/جروب|ستوري/).count()) fail.push("لسه فيه «جروب» أو «ستوري» على الشاشة");
 
+/**
+ * 🔴 **صفّ محادثة بلا معاينة بيتقرا في لقطة منشورة كأن التطبيق فاضي.**
+ * حصل فعلًا: `t3` و`t4` كانوا بلا رسائل فالقايمة بتقول «لا توجد رسائل بعد»
+ * مرتين، و`t2` آخر رسالة فيها استطلاع نصّه فاضي فمعاينتها كانت **سطرًا
+ * فاضيًا** (`ChatsScreen` بيرجّع `""` لما `last.text` فاضي ومفيش مرفق) —
+ * تلات صفوف من أربعة. والنصّ المنشور نفسه بيقول «لقطة حقيقية من شاشة
+ * الدردشات»، فصفوف فاضية بتخلّي الادعاء ده يشتغل ضدنا.
+ *
+ * والعدّ الكلّي شرط: المحدِّد اللي مابيلاقيش ولا عنصر بيعدّي **في سكوت**
+ * ويقول إن مفيش فاضي وهو مابصّش أصلًا (نفس درس عدّاد `live`).
+ */
+if (await page.getByText(/لا توجد رسائل بعد/).count()) fail.push("فيه محادثة بلا رسائل في اللقطة");
+const preview = await page.evaluate(() => {
+  const all = [...document.querySelectorAll("span.truncate.text-xs")];
+  return { total: all.length, blank: all.filter((s) => !(s.textContent || "").trim()).length };
+});
+if (preview.total < 4) fail.push(`محدِّد المعاينة لقى ${preview.total} صفوف بس — المفروض ٤ على الأقل`);
+if (preview.blank) fail.push(`${preview.blank} صفّ معاينته فاضية`);
+
 await page.screenshot({ path: OUT });
 await browser.close();
 

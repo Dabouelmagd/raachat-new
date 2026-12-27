@@ -219,6 +219,10 @@ export const DICT: Record<string, { zh?: string; fr?: string }> = {
   "zh": "允许多选",
   "fr": "Autoriser plusieurs réponses"
  },
+ "Alright, see you tomorrow morning": {
+  "zh": "好的，明天早上见",
+  "fr": "D'accord, à demain matin"
+ },
  "AM": {
   "zh": "上午",
   "fr": "AM"
@@ -1415,6 +1419,10 @@ export const DICT: Record<string, { zh?: string; fr?: string }> = {
   "zh": "我把文件上传到群里了",
   "fr": "J'ai mis le fichier dans le groupe"
  },
+ "I uploaded the new brand version, tell me what you think": {
+  "zh": "我上传了新版品牌设计，告诉我你们的想法",
+  "fr": "J'ai mis en ligne la nouvelle version de l'identité, dites-moi ce que vous en pensez"
+ },
  "Icon": {
   "zh": "图标",
   "fr": "Icône"
@@ -2078,6 +2086,10 @@ export const DICT: Record<string, { zh?: string; fr?: string }> = {
  "Online": {
   "zh": "线上",
   "fr": "En ligne"
+ },
+ "Online it is. I'll send the link before the meeting": {
+  "zh": "那就线上吧，我会在会议前把链接发出来",
+  "fr": "Ce sera en ligne. J'enverrai le lien avant la réunion"
  },
  "Open Friends": {
   "zh": "打开好友页面",

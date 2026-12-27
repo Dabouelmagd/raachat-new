@@ -78,6 +78,17 @@ export const INITIAL_MESSAGES: Message[] = [
       ],
     },
   },
+  // 🔴 **التلات رسايل دي بتظهر في لقطة الموقع التعريفي** (`site/app-chats.png`)
+  // فمتتشالش من غير ما تتعاد. قبلها كانت `t3` و`t4` بلا رسائل خالص فالقايمة
+  // بتقول «لا توجد رسائل بعد» مرتين، و`t2` آخر رسالة فيها استطلاع نصّه فاضي
+  // فمعاينتها كانت **سطرًا فاضيًا** (`ChatsScreen` بيرجع `""` لما `last.text`
+  // فاضي ومفيش مرفق) — يعني تلات صفوف من أربعة في اللقطة المنشورة بتتقرا
+  // كأن التطبيق فاضي. والترتيب في القايمة من ترتيب المصفوفة مش من الوقت
+  // (`ChatsScreen:29`)، فـ`m13` لازم تفضل **بعد** `m12` وإلا معاينة `t2`
+  // ترجع فاضية.
+  { id: "m13", threadId: "t2", authorId: "u4", get authorName() { return tr("أحمد فتحي", "Ahmed Fathy"); }, get text() { return tr("تمام، يبقى أونلاين. هبعت اللينك قبل الاجتماع", "Online it is. I'll send the link before the meeting"); }, time: "9:40", reactions: {} },
+  { id: "m14", threadId: "t3", authorId: "u2", get authorName() { return tr("يوسف كامل", "Youssef Kamel"); }, get text() { return tr("ماشي، أشوفك بكرة الصبح", "Alright, see you tomorrow morning"); }, time: "8:50", reactions: {} },
+  { id: "m15", threadId: "t4", authorId: "u5", get authorName() { return tr("سارة منير", "Sara Mounir"); }, get text() { return tr("رفعت النسخة الجديدة من الهوية، قولولي رأيكم", "I uploaded the new brand version, tell me what you think"); }, time: "8:30", reactions: {} },
   { id: "cm1", threadId: "ch1", authorId: "u6", get authorName() { return tr("فريق رع شات", "Raa Chat team"); }, get text() { return tr("نزلنا الاستطلاعات وتثبيت المحادثات 🎉", "Polls and pinned chats are live 🎉"); }, time: "8:10", reactions: { "🎉": ["u1", "u2", "u3"] } },
   { id: "cm2", threadId: "ch1", authorId: "u6", get authorName() { return tr("فريق رع شات", "Raa Chat team"); }, get text() { return tr("وكمان الرد بالصوت وسرعة التشغيل", "And voice replies with playback speed"); }, time: "8:12", reactions: {} },
   // رسايل الحالات الصعبة (t5) — رابط طويل وكلمة بلا مسافات: لو الفقاعة مش
