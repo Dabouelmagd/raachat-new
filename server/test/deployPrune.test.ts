@@ -309,3 +309,195 @@ describe("deploy-rachat.sh — سلسلة depends_on", () => {
     expect(built.sort(), "خدمة جديدة ليها build — قرار البناء محتاج يشوفها").toEqual(["api", "caddy"]);
   });
 });
+
+/**
+ * 🔴 **ملفات الجذر** — نشرة `8e0a46d` (٢٨ ديسمبر ٢٠٢٦) طبعت «بناء وتشغيل: caddy»
+ * وتعديلها كان كله سكربتات واختبارات وماركداون. الملف الوحيد اللي ولّعها كان
+ * **`.gitignore`** (سطر `__pycache__/` اتضاف فيه) — مش مطابق لأي استثناء، فالـAPI
+ * الحيّ اتقفل واتفتح عشان ملف **مستحيل يدخل أي صورة**.
+ *
+ * ومعاه ثقب تاني في قرار الـapi: استثناء الماركداون كان في قرار الـcaddy وحده،
+ * فـ`server/README.md` كان بيعيد بناء الـapi.
+ *
+ * **والخطر في الاتجاه التاني أوحش بكتير** (درس ١٥ ديسمبر): شرط غلط يمنع بناءً
+ * لازم = الإنتاج على كود قديم و**النشر يقول ✅**. فكل فحص هنا له أخ على حالة
+ * مختلطة، وفيه قايمة صريحة بالملفات اللي **مايتستثنوش أبدًا**.
+ *
+ * والحارس الأخير مشروط بمصدره: بيقرا `COPY`/`ADD` من الـ`Dockerfile`s نفسها
+ * (مع فتح الـglobs زي `package*.json`)، فأي ملف مستثنى يتنسخ يومًا بيسقّطه
+ * ويسمّيه — بدل ما الاستثناء يفضل ساريًا على ملف بقى جوه الصورة.
+ */
+describe("deploy-rachat.sh — استثناء ملفات الجذر", () => {
+  const SH = fs.readFileSync(path.join(ROOT, "scripts/deploy-rachat.sh"), "utf8");
+  const caddyRule = /grep -qvE '([^']+)' && SVC="\$SVC caddy"/.exec(SH);
+  const apiRule = /grep -E '([^']+)' \| grep -qvE '([^']+)' && SVC="\$SVC api"/.exec(SH);
+
+  it("🔴 الشرطان موجودان (وإلا الفحوص تحتهما بلا معنى)", () => {
+    expect(caddyRule, "مش لاقي شرط بناء caddy").toBeTruthy();
+    expect(apiRule, "مش لاقي شرط بناء api").toBeTruthy();
+  });
+
+  const buildsCaddy = (files: string[]) =>
+    spawnSync("sh", ["-c", `printf '%s\\n' "$@" | grep -qvE '${caddyRule![1]}'`, "sh", ...files], {
+      encoding: "utf8",
+    }).status === 0;
+
+  const buildsApi = (files: string[]) =>
+    spawnSync(
+      "sh",
+      [
+        "-c",
+        `printf '%s\\n' "$@" | grep -E '${apiRule![1]}' | grep -qvE '${apiRule![2]}'`,
+        "sh",
+        ...files,
+      ],
+      { encoding: "utf8" },
+    ).status === 0;
+
+  /** الملفات اللي الاستثناء قايم على إنها مش جوه أي صورة */
+  const NOT_IN_IMAGE = [
+    ".gitignore",
+    ".env.example",
+    ".env.production.example",
+    "legal.config.example.json",
+    "openapi.yaml",
+    "server/.gitignore",
+    "server/.env.example",
+    "server/vitest.config.ts",
+    "server/docker-compose.yml",
+    "server/README.md",
+  ];
+
+  /**
+   * مايتستثنوش أبدًا. و`.dockerignore` أخبثهم: مابيتنسخش ولا مرة، إنما **هو اللي
+   * بيحدّد إيه اللي `COPY` بياخده** — فتعديله يقدر يغيّر محتوى الصورة من غير ما
+   * يتنسخ فيها. وفحص الـ`COPY` تحت **مستحيل يمسكه**، فلازم يتفحص بالاسم هنا.
+   */
+  const MUST_BUILD = [
+    ".dockerignore",
+    "Dockerfile.web",
+    "docker-compose.prod.yml",
+    "package.json",
+    "package-lock.json",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "tailwind.config.js",
+    "postcss.config.js",
+  ];
+
+  const MUST_BUILD_API = [
+    "server/Dockerfile",
+    "server/.dockerignore",
+    "server/package.json",
+    "server/package-lock.json",
+    "server/prisma.config.ts",
+    "server/tsconfig.json",
+    "server/tsconfig.build.json",
+  ];
+
+  it("🔴 `.gitignore` وحده: مفيش بناء (الارتداد اللي حصل في `8e0a46d`)", () => {
+    expect(buildsCaddy([".gitignore"])).toBe(false);
+    expect(buildsApi([".gitignore"])).toBe(false);
+  });
+
+  it("ملفات العينات والتوثيق وحدها: مفيش بناء", () => {
+    expect(buildsCaddy([".env.example", "legal.config.example.json", "openapi.yaml"])).toBe(false);
+    // ونشرة 8e0a46d بالظبط: سكربتات + اختبار سيرفر + ماركداون + .gitignore
+    expect(
+      buildsCaddy([
+        ".gitignore",
+        "CLAUDE.md",
+        "docs/gaps.md",
+        "scripts/set-drive-client.sh",
+        "scripts/lib/rcloneconf.py",
+        "server/test/driveClient.test.ts",
+      ]),
+    ).toBe(false);
+  });
+
+  it("🔴 `.gitignore` مع الواجهة: بناء (الواجهة هي السبب)", () => {
+    expect(buildsCaddy([".gitignore", "src/App.tsx"])).toBe(true);
+    expect(buildsCaddy([".env.example", "public/icon.png"])).toBe(true);
+    expect(buildsCaddy(["openapi.yaml", "admin/src/api.js"])).toBe(true);
+  });
+
+  it("🔴 اللي مايتستثنوش أبدًا لسه بيبنوا — كل واحد لوحده", () => {
+    for (const f of MUST_BUILD) {
+      expect(buildsCaddy([f]), `${f} اتستثنى بالغلط — ده بيدخل الصورة أو بيحدّد محتواها`).toBe(true);
+    }
+    for (const f of MUST_BUILD_API) {
+      expect(buildsApi([f]), `${f} اتستثنى بالغلط — ده بيدخل صورة الـapi أو بيحدّد محتواها`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("🔴 `server/README.md` وحده: مفيش بناء api (الثقب اللي كان في قرار الـapi)", () => {
+    expect(buildsApi(["server/README.md"])).toBe(false);
+    expect(
+      buildsApi(["server/.gitignore", "server/.env.example", "server/vitest.config.ts"]),
+    ).toBe(false);
+    expect(buildsApi(["server/docker-compose.yml"])).toBe(false);
+  });
+
+  it("🔴 ملفات جذر server المستثناة مع كود سيرفر: بناء api", () => {
+    expect(buildsApi(["server/README.md", "server/src/app.ts"])).toBe(true);
+    expect(buildsApi(["server/vitest.config.ts", "server/prisma/schema.prisma"])).toBe(true);
+    expect(buildsApi(["server/.gitignore", "server/package.json"])).toBe(true);
+  });
+
+  it("🔴 كل ملف مستثنى مطابق للشرط فعلًا (القايمة والسكربت مايفترقوش)", () => {
+    for (const f of NOT_IN_IMAGE) {
+      const built = f.startsWith("server/") ? buildsApi([f]) : buildsCaddy([f]);
+      expect(built, `${f} في قايمة «مش جوه الصورة» والسكربت لسه بيبني عليه`).toBe(false);
+    }
+  });
+
+  /**
+   * فرضية الاستثناء نفسها، مقروءة من الـ`Dockerfile`s: سياق `Dockerfile.web` هو
+   * الجذر وسياق `server/Dockerfile` هو `server/`، فالمقارنة بالاسم النسبي لكل
+   * واحد. والـglobs بتتفتح (`package*.json` بتطابق `package-lock.json`).
+   */
+  it("🔴 مفيش ولا ملف مستثنى بيتعمل له `COPY` في أي صورة (فرضية الاستثناء)", () => {
+    const copySources = (df: string) => {
+      const text = fs.readFileSync(path.join(ROOT, df), "utf8");
+      const out: string[] = [];
+      for (const m of text.matchAll(/^\s*(?:COPY|ADD)\s+(.+)$/gm)) {
+        const toks = m[1]
+          .trim()
+          .split(/\s+/)
+          .filter((t) => !t.startsWith("--"));
+        out.push(...toks.slice(0, -1)); // آخر توكن هو الوجهة
+      }
+      expect(out.length, `${df}: مفيش ولا مصدر COPY اتقرا`).toBeGreaterThan(0);
+      return out;
+    };
+
+    const globMatches = (pattern: string, name: string) =>
+      new RegExp(
+        "^" +
+          pattern
+            .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+            .replace(/\*/g, "[^/]*")
+            .replace(/\?/g, "[^/]") +
+          "$",
+      ).test(name);
+
+    const web = copySources("Dockerfile.web");
+    const api = copySources("server/Dockerfile");
+
+    for (const f of NOT_IN_IMAGE) {
+      const inServer = f.startsWith("server/");
+      const rel = inServer ? f.slice("server/".length) : f;
+      const sources = inServer ? api : web;
+      for (const s of sources) {
+        const cleaned = s.replace(/^\.\//, "");
+        expect(
+          globMatches(cleaned, rel),
+          `${inServer ? "server/Dockerfile" : "Dockerfile.web"}: فيه COPY لـ\`${s}\` اللي بيغطّي \`${f}\` — الاستثناء في deploy-rachat.sh بقى غلط`,
+        ).toBe(false);
+      }
+    }
+  });
+});

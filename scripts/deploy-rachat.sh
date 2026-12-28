@@ -57,7 +57,16 @@ if [ "${FORCE:-0}" = "1" ] || [ "$KNOWN" = 0 ]; then SVC="api caddy"; else
   # جوه الصورة أصلًا، وتعديلها كان بيعيد بناء الـapi بلا أي أثر (حصل في نشرة
   # ١٣ ديسمبر ٢٠٢٦ وكلّف ١٪ من القرص المشترك). وأي ملف تاني تحت `server/`
   # (ومنه `package.json` و`prisma/`) لسه بيبني.
-  echo "$CHANGED" | grep -E '^server/' | grep -qvE '^server/test/' && SVC="$SVC api"
+  #
+  # و٢٨ ديسمبر ٢٠٢٦ اتضاف لهم **ملفات جذر `server/` اللي مش جوه الصورة**:
+  # `README.md` و`.gitignore` و`.env.example` و`vitest.config.ts` و
+  # `docker-compose.yml` (ده كومبوز التطوير مش الإنتاج). والـ`.md` بالذات كان
+  # ثقبًا حقيقيًا: استثناء الماركداون موجود في قرار الـcaddy تحت **ومكانش هنا**،
+  # فتعديل كلمة في `server/README.md` كان بيعيد بناء الـapi.
+  # **وثلاثة مايتستثنوش أبدًا** مهما شكلهم شبه دول: `server/Dockerfile` (هو
+  # الوصفة نفسها) و`server/.dockerignore` (مش بيتنسخ، إنما **هو اللي بيقرر إيه
+  # اللي `COPY` بيشوفه** — ومنه إن `test` متجاهَل أصلًا) و`server/package*.json`.
+  echo "$CHANGED" | grep -E '^server/' | grep -qvE '^server/(test/|\.gitignore$|\.env\.example$|vitest\.config\.ts$|docker-compose\.yml$|.*\.md$)' && SVC="$SVC api"
   # `site/` مستثنى: الموقع التعريفي **ملفات ثابتة نجنكس بيقراها من نسخة الريبو
   # مباشرةً** ومش جوه أي صورة — فتعديله `git pull` وخلاص. من غير الاستثناء ده
   # أي تغيير كلمة فيه بيعيد بناء الواجهة (دقايق و~٥ جيجا كاش) بلا أي أثر.
@@ -80,7 +89,17 @@ if [ "${FORCE:-0}" = "1" ] || [ "$KNOWN" = 0 ]; then SVC="api caddy"; else
   # و`deploy-rachat.sh` نفسه بيعيد تشغيل نفسه من النسخة الجديدة (`RACHAT_REEXEC`).
   # وقبل الاستثناء ده أي تعديل في سكربت كان بيبني الواجهة واللوحة **ويعيد تشغيل
   # الـAPI الحيّ** (`depends_on` تحت) بلا أي أثر يشوفه مستخدم.
-  echo "$CHANGED" | grep -qvE '^(server/|docs/|site/|mobile/|test/|scripts/|\.github/|\.env\.production\.example$|.*\.md$)' && SVC="$SVC caddy"
+  #
+  # و٢٨ ديسمبر ٢٠٢٦ اتضافت **ملفات الجذر اللي مش جوه أي صورة**: `.gitignore`
+  # و`.env.example` و`legal.config.example.json` و`openapi.yaml`. والسبب نشرة
+  # `8e0a46d`: تعديلها كان كله سكربتات واختبارات وماركداون، وطبعت «بناء وتشغيل:
+  # caddy» — والملف الوحيد اللي ولّعها كان **`.gitignore`** (سطر واحد اتضاف فيه)،
+  # فالـAPI الحيّ اتقفل واتفتح عشان ملف مستحيل يدخل صورة.
+  # **وأربعة مايتستثنوش أبدًا:** `Dockerfile.web` و`docker-compose.prod.yml` (الوصفة
+  # ومُعاملات البناء) و`package*.json` (بتتنسخ فعلًا) و**`.dockerignore`** — ده
+  # أخبثهم: مابيتنسخش ولا مرة، **إنما هو اللي بيحدّد إيه اللي `COPY` بياخده**،
+  # فتعديله يقدر يغيّر محتوى الصورة من غير ما يتنسخ فيها.
+  echo "$CHANGED" | grep -qvE '^(server/|docs/|site/|mobile/|test/|scripts/|\.github/|\.env\.production\.example$|\.env\.example$|\.gitignore$|legal\.config\.example\.json$|openapi\.yaml$|.*\.md$)' && SVC="$SVC caddy"
 fi
 [ -z "$SVC" ] && { echo "✅ مفيش حاجة تتبني (توثيق/موقع/موبايل/CI/سكربتات/اختبارات)"; echo "$NEW" > "$STATE"; exit 0; }
 echo "↪ بناء وتشغيل:$SVC"
