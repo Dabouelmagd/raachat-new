@@ -4,8 +4,11 @@
 #
 # التشغيل اليدوي:   cd /opt/rachat && bash scripts/monitor.sh
 # تجربة الإيميل:    cd /opt/rachat && bash scripts/monitor.sh --test
-# كل ١٠ دقايق (مرة واحدة بس تتضاف):
-#   (crontab -l 2>/dev/null; echo '*/10 * * * * cd /opt/rachat && bash scripts/monitor.sh >> /var/log/rachat-monitor.log 2>&1') | crontab -
+# كل ١٠ دقايق:  sudo bash scripts/install-monitor-cron.sh
+# 🔴 **ومتستخدميش `| crontab -`** (وكان مكتوب هنا غلط لحد ٢٨ ديسمبر ٢٠٢٦): الصبّ
+# في `crontab` **بيستبدل جدول root كله**، فأي مشروع تاني على السيرفر المشترك
+# بيضيع — ولو `crontab -l` فشل لأي سبب، الجدول يبقى السطر ده وحده. السكربت
+# بيحطّ ملفًا في `/etc/cron.d/` فمابيلمسش جدول حد، والإلغاء بمسح الملف.
 #
 # بيفحص: الـ API من بره وجوه · الواجهة واللوحة · الداتابيز · الكونتينرات ·
 #        مساحة القرص · عمر وحجم أحدث نسخة احتياطية · عمر آخر رفع ناجح على
