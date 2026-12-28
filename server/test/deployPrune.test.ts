@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { spawnSync } from "node:child_process";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -498,6 +499,61 @@ describe("deploy-rachat.sh — استثناء ملفات الجذر", () => {
           `${inServer ? "server/Dockerfile" : "Dockerfile.web"}: فيه COPY لـ\`${s}\` اللي بيغطّي \`${f}\` — الاستثناء في deploy-rachat.sh بقى غلط`,
         ).toBe(false);
       }
+    }
+  });
+});
+
+describe("deploy-rachat.sh — رسالة «مفيش حاجة تتبني»", () => {
+  const SH = fs.readFileSync(path.join(ROOT, "scripts/deploy-rachat.sh"), "utf8");
+  const branch = /\nif \[ -z "\$SVC" \]; then\n([\s\S]*?)\nfi\n/.exec(SH);
+
+  it("🔴 فرع «مفيش حاجة تتبني» موجود (وإلا الفحوص تحته بلا معنى)", () => {
+    expect(branch, 'مش لاقي فرع `if [ -z "$SVC" ]` في سكربت النشر').toBeTruthy();
+    expect(branch![1], "الفرع مابيخرجش قبل البناء").toContain("exit 0");
+  });
+
+  /** تشغيل الفرع نفسه بـ`sh` — الحكم على اللي بيتطبع مش على شكل النصّ */
+  const run = (changed: string[]) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nobuild-"));
+    const state = path.join(dir, "state");
+    const r = spawnSync("sh", ["-c", `if [ -z "$SVC" ]; then\n${branch![1]}\nfi`], {
+      encoding: "utf8",
+      env: { ...process.env, SVC: "", CHANGED: changed.join("\n"), NEW: "deadbeef", STATE: state },
+    });
+    return {
+      out: r.stdout,
+      state: fs.existsSync(state) ? fs.readFileSync(state, "utf8").trim() : null,
+    };
+  };
+
+  it("صفر ملفات = «مفيش جديد من آخر نشرة» مش «الـ0 المتغيّرين»", () => {
+    // نشرة على نفس النسخة حالة مختلفة عن «فيه تغيير ومفيهوش حاجة تتبني»،
+    // ودمجهما في رسالة واحدة بيخلّي الرقم صفر يتقرا عطلًا.
+    const r = run([]);
+    expect(r.out).toContain("مفيش جديد من آخر نشرة");
+    expect(r.out, "«الـ0 المتغيّرين» بتتقرا عطلًا").not.toMatch(/الـ0/);
+    expect(r.state, "لازم يسجّل النسخة المنشورة برضه").toBe("deadbeef");
+  });
+
+  it("بيعدّ الملفات المتغيّرة فعلًا", () => {
+    expect(run(["CLAUDE.md"]).out).toMatch(/الـ1 المتغيّرين/);
+    expect(run(["CLAUDE.md", "scripts/x.sh", ".gitignore"]).out).toMatch(/الـ3 المتغيّرين/);
+    expect(run(["CLAUDE.md", "scripts/x.sh", ".gitignore"]).state).toBe("deadbeef");
+  });
+
+  it("🔴 مفيش رسالة بتعدّ تصنيفات الاستثناء بالإيد — القايمة دي بتنحرف", () => {
+    // الرسالة كانت «(توثيق/موقع/موبايل/CI/سكربتات/اختبارات)» وملفات الجذر اتضافت
+    // للاستثناءات من غيرها، فبقت تعدّ ناقصًا. والحكم **بعد شيل التعليقات** لأن
+    // التعليق اللي بيشرح ليه اتشالت بيقتبسها بالضرورة — درس تكرر ٤ مرات في الريبو.
+    const code = SH.split("\n")
+      .filter((l) => !/^\s*#/.test(l))
+      .join("\n");
+    expect(code, "الحارس شغّال على نصّ فاضي").toContain("SVC");
+    for (const w of ["توثيق/", "سكربتات/", "/اختبارات"]) {
+      expect(
+        code,
+        `رجعت قايمة تصنيفات بالإيد («${w}») — بتنحرف مع أول استثناء جديد. قولي السبب بدلها`,
+      ).not.toContain(w);
     }
   });
 });
