@@ -27,6 +27,10 @@ set_kv OWNER_CONTACTS "$(ask 'رقمك أو إيميلك (مالك التطبي�
 set_kv LETSENCRYPT_EMAIL "$(ask 'إيميلك لشهادات HTTPS')"
 echo "— رمز التحقق (OTP): لازم واحد على الأقل (Twilio أو Resend) —"
 t=$(asks 'TWILIO_SID'); if [ -n "$t" ]; then set_kv TWILIO_SID "$t"; set_kv TWILIO_TOKEN "$(asks 'TWILIO_TOKEN')"; set_kv TWILIO_FROM "$(ask 'TWILIO_FROM (رقم أو Messaging Service)')"; fi
-r=$(asks 'RESEND_KEY'); if [ -n "$r" ]; then set_kv RESEND_KEY "$r"; set_kv EMAIL_FROM "$(ask 'EMAIL_FROM (مثلًا Raa Chat <no-reply@kenoz.org>)')"; fi
+# ⚠️ المرسِل بيتكتب هنا **بلا فحص عند Resend** (أول تشغيل على سيرفر جديد، ومفيش
+#    حاوية شغّالة نفحص بيها). ولأن Resend بترفض أي دومين غير متحقَّق بـ٤٠٣، لازم
+#    يكون دومينًا متحقَّقًا ومفتاحك مصرَّحًا له — وتبديله بعدين بـ`set-email-from.sh`
+#    وحده (بيفحص الدومين ويبعت إيميلًا حقيقيًا ويتراجع لو ماوصلش).
+r=$(asks 'RESEND_KEY'); if [ -n "$r" ]; then set_kv RESEND_KEY "$r"; set_kv EMAIL_FROM "$(ask 'EMAIL_FROM — دومين متحقَّق عند Resend (مثلًا Raa Chat <no-reply@raachateg.com>)')"; fi
 if ! grep -qE '^(TWILIO_SID|RESEND_KEY)=.+' .env.production; then echo "⚠️ مفيش Twilio ولا Resend: محدش هيقدر يسجّل دخول لحد ما تضيفيهم."; fi
 echo "✅ اتكتب .env.production (الأسماء بس):"; sed 's/=.*/=…/' .env.production
