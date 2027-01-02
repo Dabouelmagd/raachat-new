@@ -76,6 +76,10 @@ export function parseList(text) {
   for (const w of raw) {
     const n = norm(w);
     if (!n) { problems.push(`«${w}»: بقى فاضي بعد التطبيع`); continue; }
+    // 🔴 القيمة بتتكتب في `.env.production`، ومحلّل dotenv بتاع Compose بيقطع
+    // السطر عند « #». فكلمة فيها # (غلط طبيعي: كتابة تعليق بعد الكلمة على نفس
+    // السطر) بتخلّي **باقي القايمة كلها تضيع في سكوت** — فلتر أضعف بلا أي أثر.
+    if (w.includes("#")) { problems.push(`«${w}»: فيها # — القيمة في .env بتتقطع عندها وباقي القايمة يضيع في سكوت. التعليق يبقى في سطر لوحده.`); continue; }
     if (n.length < MIN_LEN) { problems.push(`«${w}»: أقصر من ${MIN_LEN} حروف — بيطابق كلام سليم كتير`); continue; }
     if (seen.has(n)) { problems.push(`«${w}»: مكرّرة (زي «${seen.get(n)}» بعد التطبيع)`); continue; }
     // كلمة جوه كلمة تانية في نفس القايمة = الأطول مالهاش لازمة (الأقصر بتمسكها أصلًا)
@@ -97,13 +101,23 @@ export function falsePositives(words, samples = INNOCENT) {
   return hits;
 }
 
-// ── التشغيل من سطر الأوامر
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop())) {
+// ── التشغيل: من سطر الأوامر بملف، أو جوه حاوية مؤقتة والقايمة في **بيئة**
+// العملية (`RC_LIST`) — نفس نمط `set-fcm-key.sh`: `ps` بيعرض الأوامر لكل
+// مستخدمي السيرفر المشترك، فالقايمة مابتعدّيش في سطر الأوامر.
+// و`RC_LIST` بتشغّل الكتلة دي كمان لما الملف ييجي على stdin (`- <`)، ووقتها
+// `process.argv[1]` بيبقى `-` فشرط الاسم مابيتحققش والسكربت كان **بيسكت
+// تمامًا ويرجّع قايمة فاضية** — سكوت بيتقرا نجاحًا.
+const viaEnv = process.env.RC_LIST !== undefined;
+if (viaEnv || (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()))) {
   const file = process.argv[2];
-  if (!file) { console.error("❌ الاستخدام: node bannedcheck.mjs <ملف القايمة>"); process.exit(1); }
   let text;
-  try { text = fs.readFileSync(file, "utf8"); }
-  catch (e) { console.error(`❌ مش قادر أقرا ${file}: ${e.message}`); process.exit(1); }
+  if (viaEnv) {
+    text = process.env.RC_LIST;
+  } else {
+    if (!file) { console.error("❌ الاستخدام: node bannedcheck.mjs <ملف القايمة>"); process.exit(1); }
+    try { text = fs.readFileSync(file, "utf8"); }
+    catch (e) { console.error(`❌ مش قادر أقرا ${file}: ${e.message}`); process.exit(1); }
+  }
 
   const { words, problems } = parseList(text);
   for (const p of problems) console.error(`⚠️ ${p}`);

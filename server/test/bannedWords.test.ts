@@ -120,6 +120,32 @@ describe("السكربت من سطر الأوامر", () => {
     expect(r.code).toBe(1);
     expect(r.out).toMatch(/مش قادر أقرا/);
   });
+
+  it("🔴 القايمة بتتقرا من `RC_LIST` كمان — الفحص القبلي بيتشغّل جوه حاوية", async () => {
+    // السكربت بيشغّل الفحص جوه حاوية مؤقتة (الملف على stdin والقايمة في
+    // **بيئة** العملية مش في سطر الأوامر)، لأن node على المضيف مش مضمون.
+    const src = fs.readFileSync(CHECK, "utf8");
+    const r = await run(["--input-type=module", "-"], { RC_LIST: "كلمهمسيئهجدا\nاهانهصريحه" }, src);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("كلمهمسييهجدا,اهانهصريحه");
+  });
+
+  it("🔴 على stdin بلا `RC_LIST` كان **بيسكت ويرجّع فاضي** — سكوت بيتقرا نجاحًا", async () => {
+    // `process.argv[1]` بيبقى `-` فشرط الاسم مابيتحققش: صفر خرج وكود صفر.
+    // الحارس ده بيثبّت إن المسار الجديد (RC_LIST) هو اللي بيشغّل الفحص، فلو
+    // حد رجّع تمرير القايمة بطريقة تانية السكوت ده يبان.
+    const src = fs.readFileSync(CHECK, "utf8");
+    const r = await runWithout("RC_LIST", ["--input-type=module", "-"], {}, src);
+    expect(r.out.trim()).toBe("");
+  });
+
+  it("🔴 الكلمة اللي فيها # بتترفض — القيمة في .env بتتقطع والباقي يضيع في سكوت", () => {
+    // محلّل dotenv بتاع Compose بيقطع عند « #»، فكلمة فيها # (غلط طبيعي: تعليق
+    // بعد الكلمة على نفس السطر) بتفضّي **باقي القايمة كلها** بلا أي أثر.
+    const { words, problems } = parseList("كلمهمسيئه # دي الأولى\nاهانهصريحه\n");
+    expect(words).toEqual(["اهانهصريحه"]);
+    expect(problems.some((p) => p.includes("#"))).toBe(true);
+  });
 });
 
 describe("الفحص جوه الكونتينر (bannedprobe)", () => {
